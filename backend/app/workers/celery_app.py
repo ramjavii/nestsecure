@@ -115,6 +115,11 @@ celery_app.conf.update(
             "task": "cleanup.old_scans",
             "schedule": 86400,  # Cada 24 horas
         },
+        # Scans atascados en running/queued (worker caído, timeout...)
+        "cleanup-stale-scans": {
+            "task": "cleanup.stale_scans",
+            "schedule": 900,  # Cada 15 minutos
+        },
         # Limpieza de tokens expirados
         "cleanup-expired-tokens": {
             "task": "cleanup.expired_tokens",
