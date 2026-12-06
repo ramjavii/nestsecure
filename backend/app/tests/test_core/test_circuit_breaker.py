@@ -13,8 +13,7 @@ Prueba:
 
 import pytest
 import time
-from datetime import datetime, timezone, timedelta
-from unittest.mock import MagicMock
+from datetime import datetime
 
 from app.core.circuit_breaker import (
     CircuitBreaker,
@@ -131,7 +130,7 @@ class TestCircuitBreakerSuccess:
         for _ in range(2):
             try:
                 basic_breaker.call(lambda: 1/0)
-            except:
+            except Exception:
                 pass
         
         # Éxito debe resetear failures
@@ -158,7 +157,7 @@ class TestCircuitBreakerFailure:
         """Fallo incrementa contador."""
         try:
             basic_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         assert basic_breaker.metrics.failure_count == 1
@@ -184,7 +183,7 @@ class TestCircuitBreakerFailure:
         # Abrir circuit con 1 fallo
         try:
             strict_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         # Siguiente llamada debe ser rechazada
@@ -206,7 +205,7 @@ class TestCircuitBreakerTransitions:
         # Abrir circuit
         try:
             strict_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         assert strict_breaker.state == CircuitState.OPEN
@@ -226,7 +225,7 @@ class TestCircuitBreakerTransitions:
         for _ in range(3):
             try:
                 basic_breaker.call(lambda: 1/0)
-            except:
+            except Exception:
                 pass
         
         # Esperar timeout
@@ -245,7 +244,7 @@ class TestCircuitBreakerTransitions:
         for _ in range(3):
             try:
                 basic_breaker.call(lambda: 1/0)
-            except:
+            except Exception:
                 pass
         
         # Esperar timeout
@@ -254,7 +253,7 @@ class TestCircuitBreakerTransitions:
         # Fallo en half-open debe reabrir
         try:
             basic_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         assert basic_breaker.state == CircuitState.OPEN
@@ -288,7 +287,7 @@ class TestCircuitBreakerMetrics:
         # Abrir (1 cambio: closed -> open)
         try:
             strict_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         time.sleep(1.1)
@@ -304,7 +303,7 @@ class TestCircuitBreakerMetrics:
         """Timestamp de último fallo se registra."""
         try:
             basic_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         assert basic_breaker.metrics.last_failure_time is not None
@@ -321,7 +320,7 @@ class TestCircuitBreakerContextManager:
     def test_context_manager_success(self, basic_breaker):
         """Context manager funciona con éxito."""
         with basic_breaker:
-            result = "success"
+            pass
         
         assert basic_breaker.metrics.total_successes == 1
     
@@ -407,7 +406,7 @@ class TestGlobalCircuitBreakers:
         # Causar un fallo
         try:
             gvm.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         assert gvm.metrics.failure_count > 0
@@ -467,7 +466,7 @@ class TestCircuitBreakerAvailability:
         """No disponible cuando está OPEN (sin timeout)."""
         try:
             strict_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         # Sin esperar timeout
@@ -477,7 +476,7 @@ class TestCircuitBreakerAvailability:
         """Disponible después del timeout."""
         try:
             strict_breaker.call(lambda: 1/0)
-        except:
+        except Exception:
             pass
         
         time.sleep(1.1)

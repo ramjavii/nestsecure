@@ -8,8 +8,6 @@ Proporciona respuestas consistentes para todos los tipos de errores,
 incluyendo logging automático y formato RFC 7807.
 """
 
-import traceback
-from typing import Callable
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -23,7 +21,6 @@ from .exceptions import (
     AuthenticationError,
     AuthorizationError,
     DatabaseError,
-    IntegrityError,
     NestSecureException,
     NotFoundError,
     ScanError,
@@ -109,7 +106,7 @@ async def validation_exception_handler(
     # Extraer errores de validación
     errors = []
     for error in exc.errors():
-        loc = ".".join(str(l) for l in error["loc"] if l != "body")
+        loc = ".".join(str(part) for part in error["loc"] if part != "body")
         errors.append({
             "field": loc,
             "message": error["msg"],
@@ -138,7 +135,7 @@ async def pydantic_validation_handler(
     
     errors = []
     for error in exc.errors():
-        loc = ".".join(str(l) for l in error["loc"])
+        loc = ".".join(str(part) for part in error["loc"])
         errors.append({
             "field": loc,
             "message": error["msg"],

@@ -28,7 +28,6 @@ from app.schemas.common import MessageResponse, PaginatedResponse
 from app.schemas.cve import (
     CVERead,
     CVEReadMinimal,
-    CVESearch,
     CVEStats,
     CVESyncRequest,
     CVESyncStatus,
@@ -421,14 +420,14 @@ async def get_cve_stats(
     
     # Con exploit
     exploit_stmt = select(func.count()).select_from(CVECache).where(
-        CVECache.exploit_available == True
+        CVECache.exploit_available.is_(True)
     )
     exploit_result = await db.execute(exploit_stmt)
     with_exploit = exploit_result.scalar() or 0
     
     # En CISA KEV
     kev_stmt = select(func.count()).select_from(CVECache).where(
-        CVECache.in_cisa_kev == True
+        CVECache.in_cisa_kev.is_(True)
     )
     kev_result = await db.execute(kev_stmt)
     in_cisa_kev = kev_result.scalar() or 0

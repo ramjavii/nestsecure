@@ -427,7 +427,7 @@ async def get_asset_services(
     - protocol: tcp, udp
     """
     # Verificar que el asset existe y pertenece a la organización
-    asset = await get_asset_or_404(db, asset_id, current_user.organization_id)
+    await get_asset_or_404(db, asset_id, current_user.organization_id)
     
     # Query de servicios
     stmt = select(Service).where(Service.asset_id == asset_id)

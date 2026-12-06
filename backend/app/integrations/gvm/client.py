@@ -24,7 +24,6 @@ Usage:
 
 import asyncio
 from datetime import datetime
-from functools import lru_cache
 from typing import Optional, List, Dict, Any
 from xml.etree import ElementTree as ET
 
@@ -43,7 +42,6 @@ from .exceptions import (
     GVMError,
     GVMConnectionError,
     GVMAuthenticationError,
-    GVMTimeoutError,
     GVMScanError,
     GVMNotFoundError,
 )
@@ -878,7 +876,7 @@ class GVMClient:
             
             return result
             
-        except Exception as e:
+        except Exception:
             # Cleanup en caso de error
             try:
                 await self.delete_target(target_id)

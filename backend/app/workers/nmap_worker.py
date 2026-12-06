@@ -27,7 +27,7 @@ from app.config import get_settings
 from app.db.session import SessionLocal
 from app.models.asset import Asset, AssetStatus
 from app.models.scan import Scan, ScanStatus, ScanType
-from app.models.service import Service, ServiceProtocol, ServiceState
+from app.models.service import Service, ServiceState
 from app.models.vulnerability import Vulnerability, VulnerabilitySeverity
 from app.utils.helpers import is_valid_port_spec
 from app.utils.network_utils import is_private_ip, is_private_network

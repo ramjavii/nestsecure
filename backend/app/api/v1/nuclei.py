@@ -26,7 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_db
 from app.models.user import User
 from app.models.scan import Scan, ScanStatus, ScanType
-from app.models.vulnerability import Vulnerability, VulnerabilitySeverity
 from app.utils.logger import get_logger
 from app.schemas.nuclei import (
     NucleiScanRequest,
@@ -50,7 +49,6 @@ from app.workers.nuclei_worker import (
     nuclei_quick_scan,
     nuclei_cve_scan,
     nuclei_web_scan,
-    nuclei_get_available_profiles,
 )
 from app.integrations.nuclei import (
     SCAN_PROFILES,
@@ -108,7 +106,7 @@ def _convert_finding_to_response(finding: dict) -> NucleiFindingResponse:
                 timestamp = datetime.fromisoformat(finding["timestamp"].replace("Z", "+00:00"))
             else:
                 timestamp = finding["timestamp"]
-        except:
+        except Exception:
             pass
     
     return NucleiFindingResponse(
@@ -287,14 +285,14 @@ async def get_nuclei_scan_status(
                         response.started_at = datetime.fromisoformat(
                             task_data["start_time"].replace("Z", "+00:00")
                         )
-                    except:
+                    except Exception:
                         pass
                 if task_data.get("end_time"):
                     try:
                         response.completed_at = datetime.fromisoformat(
                             task_data["end_time"].replace("Z", "+00:00")
                         )
-                    except:
+                    except Exception:
                         pass
                 
             elif task_data.get("status") == "timeout":

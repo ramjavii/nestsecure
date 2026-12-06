@@ -5,13 +5,11 @@
 Tests unitarios para las utilidades de CPE (Common Platform Enumeration).
 """
 
-import pytest
 from app.utils.cpe_utils import (
     CPE,
     parse_cpe,
     is_valid_cpe,
     create_cpe,
-    cpe_matches_pattern,
     extract_vendor_product,
     extract_version,
     normalize_cpe,

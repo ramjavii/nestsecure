@@ -13,10 +13,10 @@ Incluye:
 """
 
 import re
-from typing import Any, Callable, List, Optional, TypeVar, Union
+from typing import Any, Callable, List, TypeVar, Union
 
 from pydantic import GetCoreSchemaHandler
-from pydantic_core import CoreSchema, PydanticCustomError, core_schema
+from pydantic_core import CoreSchema, core_schema
 
 from .constants import Patterns
 from .helpers import (

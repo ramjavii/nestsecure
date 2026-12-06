@@ -277,7 +277,7 @@ class NucleiFinding:
             try:
                 # Nuclei usa formato RFC3339
                 timestamp = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-            except:
+            except Exception:
                 pass
         
         # Extraer matcher info

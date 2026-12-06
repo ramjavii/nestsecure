@@ -19,10 +19,8 @@ Tasks disponibles:
 
 import asyncio
 from datetime import datetime
-from typing import Optional, Dict, Any, List
-from uuid import UUID
+from typing import Optional, Dict, Any
 
-from celery import shared_task, current_task
 from celery.exceptions import SoftTimeLimitExceeded
 
 from app.workers.celery_app import celery_app
@@ -38,7 +36,6 @@ from app.integrations.gvm import (
     GVMConnectionError,
     GVMScanError,
     GVMTimeoutError,
-    GVMReport,
 )
 
 logger = get_logger(__name__)

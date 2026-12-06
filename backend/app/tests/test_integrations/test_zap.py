@@ -15,8 +15,8 @@ Tests incluidos:
 
 import pytest
 from datetime import datetime, timezone
-from typing import Dict, List
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Dict
+from unittest.mock import MagicMock, patch
 
 from app.integrations.zap import (
     ZapClient,

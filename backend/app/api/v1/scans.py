@@ -18,7 +18,7 @@ Endpoints:
 - POST /scans/nmap/vulnerability: Escaneo de vulnerabilidades con Nmap
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, List
 from uuid import uuid4
 
@@ -38,7 +38,7 @@ from app.utils.network_utils import validate_targets_list
 from app.workers.openvas_worker import openvas_full_scan, openvas_stop_scan, openvas_check_status
 from app.workers.zap_worker import zap_scan as zap_scan_task
 from app.workers.nuclei_worker import nuclei_scan as nuclei_scan_task
-from app.integrations.nmap import get_all_profiles as get_nmap_profiles, SCAN_PROFILES as NMAP_PROFILES
+from app.integrations.nmap import get_all_profiles as get_nmap_profiles
 from app.workers.nmap_worker import (
     discovery_scan as nmap_discovery_task,
     quick_scan as nmap_quick_scan_task,

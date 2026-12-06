@@ -19,9 +19,7 @@ Cada tarea:
 """
 
 import asyncio
-from datetime import datetime, timezone
-from typing import Dict, List, Optional, Any
-from uuid import UUID, uuid4
+from typing import Dict, List, Optional
 
 from celery import current_task
 from celery.exceptions import SoftTimeLimitExceeded
@@ -36,7 +34,7 @@ from app.integrations.zap import (
     ZapAlertParser,
     ZAP_SCAN_POLICIES,
 )
-from app.integrations.zap.client import ZapClientError, ZapConnectionError
+from app.integrations.zap.client import ZapConnectionError
 
 
 logger = get_logger(__name__)

@@ -27,16 +27,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db.session import SessionLocal
 from app.models.vulnerability import Vulnerability, VulnerabilitySeverity, VulnerabilityStatus
-from app.models.scan import Scan, ScanStatus
+from app.models.scan import Scan
 from app.integrations.nuclei import (
     NucleiScanner,
     NucleiScanResult,
     NucleiFinding,
-    get_profile,
     SCAN_PROFILES,
     NucleiError,
     NucleiTimeoutError,
-    NucleiNotFoundError,
 )
 
 
@@ -55,7 +53,7 @@ def _should_use_mock() -> bool:
     try:
         from app.integrations.nuclei import check_nuclei_installed
         return not check_nuclei_installed()
-    except:
+    except Exception:
         return True
 
 
@@ -338,7 +336,7 @@ def nuclei_scan(
         return {"task_id": task_id, "status": "error", "error": str(e)}
         
     except Exception as e:
-        logger.exception(f"Unexpected error in Nuclei scan")
+        logger.exception("Unexpected error in Nuclei scan")
         return {"task_id": task_id, "status": "error", "error": str(e)}
 
 

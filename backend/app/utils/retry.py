@@ -29,7 +29,7 @@ import time
 import asyncio
 import logging
 from functools import wraps
-from typing import Callable, Type, Tuple, Optional, Any, Union
+from typing import Callable, Type, Tuple, Optional, Any
 
 logger = logging.getLogger(__name__)
 

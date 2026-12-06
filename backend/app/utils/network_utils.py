@@ -20,8 +20,7 @@ SECURITY: This module is CRITICAL for preventing scans to external networks.
 
 import ipaddress
 import logging
-import re
-from typing import List, Tuple, Optional
+from typing import List, Tuple
 
 from fastapi import HTTPException, status
 
@@ -405,7 +404,7 @@ def expand_cidr_to_ips(cidr: str, limit: int = 256) -> List[str]:
     """
     try:
         network = ipaddress.ip_network(cidr, strict=False)
-    except ValueError as e:
+    except ValueError:
         raise ValueError(f"Invalid CIDR: {cidr}")
     
     # Verificar límite

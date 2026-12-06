@@ -22,7 +22,7 @@ from app.config import get_settings
 from app.db.session import get_sync_db
 from app.models.asset import Asset
 from app.models.cve_cache import CVECache
-from app.models.scan import Scan, ScanStatus
+from app.models.scan import Scan
 from app.models.service import Service
 from app.models.vulnerability import (
     Vulnerability,
@@ -32,7 +32,6 @@ from app.models.vulnerability import (
 from app.utils.cpe_utils import (
     build_cpe_from_service_info,
     get_cpe_confidence,
-    parse_cpe,
 )
 
 

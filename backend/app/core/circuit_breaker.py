@@ -28,13 +28,12 @@ Uso:
         return gvm_client.connect()
 """
 
-import time
 import logging
 from datetime import datetime, timezone
 from enum import Enum
 from threading import Lock
 from typing import Callable, Any, Optional, Dict, Type, Tuple
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import wraps
 
 logger = logging.getLogger(__name__)

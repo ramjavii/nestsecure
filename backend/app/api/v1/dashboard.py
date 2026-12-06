@@ -63,7 +63,7 @@ async def get_dashboard_stats(
         func.count(case((Asset.status == AssetStatus.ACTIVE.value, 1))).label("active"),
         func.count(case((Asset.status == AssetStatus.INACTIVE.value, 1))).label("inactive"),
         func.count(case((Asset.status == AssetStatus.MAINTENANCE.value, 1))).label("maintenance"),
-        func.count(case((Asset.is_reachable == True, 1))).label("reachable"),
+        func.count(case((Asset.is_reachable.is_(True), 1))).label("reachable"),
         func.avg(Asset.risk_score).label("avg_risk_score"),
     ).where(Asset.organization_id == org_id)
     
@@ -87,7 +87,7 @@ async def get_dashboard_stats(
         func.count(case((Service.state == ServiceState.OPEN.value, 1))).label("open"),
         func.count(case((Service.state == ServiceState.CLOSED.value, 1))).label("closed"),
         func.count(case((Service.state == ServiceState.FILTERED.value, 1))).label("filtered"),
-        func.count(case((Service.ssl_enabled == True, 1))).label("with_ssl"),
+        func.count(case((Service.ssl_enabled.is_(True), 1))).label("with_ssl"),
     ).join(Asset).where(Asset.organization_id == org_id)
     
     services_result = await db.execute(services_query)

@@ -21,24 +21,20 @@ import os
 import tempfile
 import logging
 from datetime import datetime
-from pathlib import Path
-from typing import Optional, List, Dict, Any, Callable
+from typing import Optional, List, Callable
 
 from .models import NucleiScanResult, NucleiFinding, Severity
 from .profiles import (
     NucleiProfile,
-    SCAN_PROFILES,
     DEFAULT_PROFILE,
     get_profile,
 )
 from .parser import NucleiParser
 from .exceptions import (
-    NucleiError,
     NucleiNotFoundError,
     NucleiTimeoutError,
     NucleiTargetError,
     NucleiExecutionError,
-    NucleiTemplateError,
 )
 
 
@@ -471,7 +467,7 @@ class NucleiScanner:
             if os.path.exists(output_file):
                 try:
                     os.remove(output_file)
-                except:
+                except Exception:
                     pass
     
     def _generate_mock_result(
@@ -610,7 +606,7 @@ def check_nuclei_installed() -> bool:
         True si Nuclei está disponible
     """
     try:
-        scanner = NucleiScanner()
+        NucleiScanner()
         return True
     except NucleiNotFoundError:
         return False

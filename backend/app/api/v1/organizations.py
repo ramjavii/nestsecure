@@ -28,7 +28,7 @@ from app.db.session import get_db
 from app.models.asset import Asset
 from app.models.organization import Organization
 from app.models.user import User, UserRole
-from app.schemas.common import DeleteResponse, MessageResponse, PaginatedResponse
+from app.schemas.common import DeleteResponse, PaginatedResponse
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationInDB,

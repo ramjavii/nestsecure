@@ -13,7 +13,6 @@ Incluye:
 
 import pytest
 from datetime import datetime, timezone
-from typing import Dict
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.integrations.zap import ZapScanMode

@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.config import Settings, get_settings
+from app.config import Settings
 from app.main import app, app_state
 
 
@@ -156,8 +156,6 @@ async def db_session():
     
     Usa SQLite en archivo temporal para tests rápidos.
     """
-    import tempfile
-    import os
     from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
     from sqlalchemy.pool import StaticPool
     

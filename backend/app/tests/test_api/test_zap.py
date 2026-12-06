@@ -14,11 +14,10 @@ Incluye:
 import pytest
 from datetime import datetime, timezone
 from typing import Dict
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 from fastapi import status
 from httpx import AsyncClient
 
-from app.main import app
 
 
 # =============================================================================

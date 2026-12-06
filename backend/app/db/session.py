@@ -235,8 +235,8 @@ async def check_db_connection() -> dict:
 # =============================================================================
 # Synchronous Session for Celery Workers
 # =============================================================================
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 
 # Crear engine síncrono para workers de Celery
 sync_engine = create_engine(

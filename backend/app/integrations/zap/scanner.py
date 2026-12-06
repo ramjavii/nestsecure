@@ -16,10 +16,10 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Dict, List, Optional, Callable, Any
+from typing import Dict, List, Optional, Callable
 
 from app.utils.logger import get_logger
-from app.integrations.zap.client import ZapClient, ZapClientError
+from app.integrations.zap.client import ZapClient
 from app.integrations.zap.config import (
     ZAP_SCAN_POLICIES,
     ZAP_SPIDER_CONFIG,
@@ -255,7 +255,7 @@ class ZapScanner:
             try:
                 alerts = await self.client.get_alerts(base_url=url, count=1000)
                 alerts_summary = await self.client.get_alerts_summary(url)
-            except:
+            except Exception:
                 alerts = []
                 alerts_summary = {}
             
@@ -419,7 +419,7 @@ class ZapScanner:
             try:
                 alert_count = await self.client.get_alerts_count(url)
                 self._update_progress(alerts_found=alert_count)
-            except:
+            except Exception:
                 pass
             
             if status >= 100:
@@ -432,7 +432,7 @@ class ZapScanner:
             
             await asyncio.sleep(5)
         
-        logger.info(f"Escaneo activo completado.")
+        logger.info("Escaneo activo completado.")
         return scan_id
     
     async def _wait_passive_scan(self, timeout: int = 60) -> None:

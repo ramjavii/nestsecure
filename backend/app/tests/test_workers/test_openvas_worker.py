@@ -9,7 +9,6 @@ Usa mocking para simular Celery y GVM.
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
 
 from app.workers.openvas_worker import (
     openvas_full_scan,

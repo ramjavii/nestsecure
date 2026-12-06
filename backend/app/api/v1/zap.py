@@ -20,13 +20,12 @@ Endpoints:
 
 from datetime import datetime, timezone
 from typing import Optional, List
-from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from celery.result import AsyncResult
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user
 from app.models.user import User
 from app.utils.logger import get_logger
 from app.schemas.zap import (
