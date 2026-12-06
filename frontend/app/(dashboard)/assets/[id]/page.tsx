@@ -116,6 +116,23 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
     );
   }
 
+  if (!asset) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" onClick={() => router.push('/assets')}>
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Volver a assets
+        </Button>
+        <h1 className="sr-only">Asset no encontrado</h1>
+        <EmptyState
+          icon={Server}
+          title="Asset no encontrado"
+          description="El asset no existe o no pertenece a tu organización."
+        />
+      </div>
+    );
+  }
+
   const getRiskScoreVariant = (score: number) => {
     if (score >= 70) return 'danger';
     if (score >= 40) return 'warning';
