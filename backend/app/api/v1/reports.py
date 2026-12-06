@@ -171,7 +171,10 @@ async def generate_report_task(
                         "name": s.name,
                         "scan_type": s.scan_type,
                         "status": s.status,
-                        "hosts_discovered": s.hosts_discovered,
+                        "hosts_discovered": s.total_hosts_up or 0,
+                        "hosts_scanned": s.total_hosts_scanned or 0,
+                        "services_found": s.total_services_found or 0,
+                        "vulnerabilities_found": s.total_vulnerabilities or 0,
                         "created_at": s.created_at.isoformat() if s.created_at else None,
                     }
                     for s in scans
@@ -250,7 +253,10 @@ async def generate_report_task(
                         "name": s.name,
                         "scan_type": s.scan_type,
                         "status": s.status,
-                        "hosts_discovered": s.hosts_discovered,
+                        "hosts_discovered": s.total_hosts_up or 0,
+                        "hosts_scanned": s.total_hosts_scanned or 0,
+                        "services_found": s.total_services_found or 0,
+                        "vulnerabilities_found": s.total_vulnerabilities or 0,
                         "created_at": s.created_at.isoformat() if s.created_at else None,
                     }
                     for s in scans
