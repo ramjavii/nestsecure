@@ -117,6 +117,15 @@ async def client_with_db(db_session) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides.clear()
 
 
+@pytest_asyncio.fixture
+async def authenticated_client(
+    client_with_db: AsyncClient, auth_headers: dict
+) -> AsyncGenerator[AsyncClient, None]:
+    """Cliente con base de datos de prueba y cabeceras de un usuario autenticado."""
+    client_with_db.headers.update(auth_headers)
+    yield client_with_db
+
+
 # =============================================================================
 # Mock de Redis
 # =============================================================================

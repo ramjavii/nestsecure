@@ -107,8 +107,21 @@ def _parse_progress(meta: dict) -> Optional[ZapScanProgress]:
 
 def _parse_alert_response(alert: dict) -> ZapAlertResponse:
     """Convertir alerta a response schema."""
-    risk_value = alert.get("risk", "informational").lower()
-    confidence_value = alert.get("confidence", "low").lower()
+    # ZAP devuelve el riesgo como texto ("High") o como código numérico (0-3)
+    risk_codes = {0: "informational", 1: "low", 2: "medium", 3: "high"}
+    confidence_codes = {0: "false_positive", 1: "low", 2: "medium", 3: "high", 4: "confirmed"}
+
+    raw_risk = alert.get("risk", alert.get("riskcode", "informational"))
+    if isinstance(raw_risk, int) or (isinstance(raw_risk, str) and raw_risk.isdigit()):
+        risk_value = risk_codes.get(int(raw_risk), "informational")
+    else:
+        risk_value = str(raw_risk).lower()
+
+    raw_confidence = alert.get("confidence", "low")
+    if isinstance(raw_confidence, int) or (isinstance(raw_confidence, str) and raw_confidence.isdigit()):
+        confidence_value = confidence_codes.get(int(raw_confidence), "low")
+    else:
+        confidence_value = str(raw_confidence).lower().replace(" ", "_")
     
     # Mapear risk string a enum
     risk_mapping = {

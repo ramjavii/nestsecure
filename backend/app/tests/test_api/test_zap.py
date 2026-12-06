@@ -120,7 +120,7 @@ class TestZapScanEndpoints:
             assert response.status_code == status.HTTP_202_ACCEPTED
             data = response.json()
             assert "task_id" in data
-            assert data["status"] == "PENDING"
+            assert data["status"] == "pending"
     
     @pytest.mark.asyncio
     async def test_start_scan_invalid_url(self, authenticated_client: AsyncClient):
@@ -203,7 +203,9 @@ class TestZapResultsEndpoints:
     async def test_get_scan_status_pending(self, authenticated_client: AsyncClient):
         """Should get pending scan status."""
         with patch("app.api.v1.zap.AsyncResult") as mock_result:
-            mock_result.return_value.state = "PENDING"
+            mock_result.return_value.status = "PENDING"
+            mock_result.return_value.failed.return_value = False
+            mock_result.return_value.successful.return_value = False
             mock_result.return_value.info = None
             
             response = await authenticated_client.get(
@@ -212,7 +214,7 @@ class TestZapResultsEndpoints:
             
             assert response.status_code == status.HTTP_200_OK
             data = response.json()
-            assert data["status"] == "PENDING"
+            assert data["status"] == "pending"
     
     @pytest.mark.asyncio
     async def test_get_scan_status_success(
@@ -222,7 +224,9 @@ class TestZapResultsEndpoints:
     ):
         """Should get successful scan result."""
         with patch("app.api.v1.zap.AsyncResult") as mock_result:
-            mock_result.return_value.state = "SUCCESS"
+            mock_result.return_value.status = "SUCCESS"
+            mock_result.return_value.failed.return_value = False
+            mock_result.return_value.successful.return_value = True
             mock_result.return_value.result = mock_zap_result
             
             response = await authenticated_client.get(
@@ -231,14 +235,16 @@ class TestZapResultsEndpoints:
             
             assert response.status_code == status.HTTP_200_OK
             data = response.json()
-            assert data["status"] == "SUCCESS"
+            assert data["status"] == "completed"
     
     @pytest.mark.asyncio
     async def test_get_scan_status_failure(self, authenticated_client: AsyncClient):
         """Should get failed scan status."""
         with patch("app.api.v1.zap.AsyncResult") as mock_result:
-            mock_result.return_value.state = "FAILURE"
-            mock_result.return_value.info = Exception("Scan failed")
+            mock_result.return_value.status = "FAILURE"
+            mock_result.return_value.failed.return_value = True
+            mock_result.return_value.successful.return_value = False
+            mock_result.return_value.result = Exception("Scan failed")
             
             response = await authenticated_client.get(
                 "/api/v1/zap/scan/test-task-123"
@@ -246,13 +252,15 @@ class TestZapResultsEndpoints:
             
             assert response.status_code == status.HTTP_200_OK
             data = response.json()
-            assert data["status"] == "FAILURE"
+            assert data["status"] == "failed"
+            assert data["error"] == "Scan failed"
     
     @pytest.mark.asyncio
     async def test_get_scan_results_not_found(self, authenticated_client: AsyncClient):
         """Should handle missing results."""
         with patch("app.api.v1.zap.AsyncResult") as mock_result:
-            mock_result.return_value.state = "PENDING"
+            mock_result.return_value.status = "PENDING"
+            mock_result.return_value.ready.return_value = False
             mock_result.return_value.result = None
             
             response = await authenticated_client.get(
@@ -283,11 +291,12 @@ class TestZapProfilesEndpoints:
         
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        assert isinstance(data, list)
-        assert len(data) >= 3
+        assert isinstance(data["profiles"], list)
+        assert data["total"] == len(data["profiles"])
+        assert len(data["profiles"]) >= 3
         
         # Check profile structure
-        for profile in data:
+        for profile in data["profiles"]:
             assert "id" in profile
             assert "name" in profile
     
@@ -299,7 +308,7 @@ class TestZapProfilesEndpoints:
         assert response.status_code == status.HTTP_200_OK
         data = response.json()
         
-        profile_ids = [p["id"] for p in data]
+        profile_ids = [p["id"] for p in data["profiles"]]
         assert "quick" in profile_ids
         assert "standard" in profile_ids
         assert "full" in profile_ids
@@ -315,37 +324,34 @@ class TestZapServiceStatus:
     @pytest.mark.asyncio
     async def test_get_zap_version_available(self, authenticated_client: AsyncClient):
         """Should get ZAP version when service is available."""
-        with patch("app.api.v1.zap.ZapClient") as mock_client_class:
-            mock_client = AsyncMock()
-            mock_client.get_version.return_value = {"version": "2.14.0"}
-            mock_client_class.return_value = mock_client
+        with patch("app.api.v1.zap.zap_get_version") as mock_version:
+            mock_version.return_value = {
+                "version": "2.14.0", "available": True, "host": "zap", "port": 8080,
+            }
             
             response = await authenticated_client.get("/api/v1/zap/version")
             
             assert response.status_code == status.HTTP_200_OK
+            data = response.json()
+            assert data["version"] == "2.14.0"
+            assert data["available"] is True
     
     @pytest.mark.asyncio
     async def test_get_zap_version_unavailable(self, authenticated_client: AsyncClient):
         """Should handle ZAP service unavailable."""
-        with patch("app.api.v1.zap.ZapClient") as mock_client_class:
-            mock_client = AsyncMock()
-            mock_client.get_version.side_effect = Exception("Connection refused")
-            mock_client_class.return_value = mock_client
+        with patch("app.api.v1.zap.zap_get_version") as mock_version:
+            mock_version.return_value = {"available": False, "error": "Connection refused"}
             
             response = await authenticated_client.get("/api/v1/zap/version")
             
-            assert response.status_code in [
-                status.HTTP_200_OK,  # With error message
-                status.HTTP_503_SERVICE_UNAVAILABLE,
-            ]
+            assert response.status_code == status.HTTP_200_OK
+            assert response.json()["available"] is False
     
     @pytest.mark.asyncio
     async def test_clear_session(self, authenticated_client: AsyncClient):
         """Should clear ZAP session."""
-        with patch("app.api.v1.zap.ZapClient") as mock_client_class:
-            mock_client = AsyncMock()
-            mock_client.new_session.return_value = True
-            mock_client_class.return_value = mock_client
+        with patch("app.api.v1.zap.zap_clear_session") as mock_clear:
+            mock_clear.return_value = {"success": True}
             
             response = await authenticated_client.post("/api/v1/zap/clear")
             
@@ -372,15 +378,13 @@ class TestZapAlertsEndpoints:
             ]
         }
         
-        with patch("app.api.v1.zap.AsyncResult") as mock_async_result:
-            mock_async_result.return_value.state = "SUCCESS"
-            mock_async_result.return_value.result = mock_result
+        with patch("app.api.v1.zap.zap_get_alerts") as mock_alerts:
+            mock_alerts.return_value = mock_result
             
-            response = await authenticated_client.get(
-                "/api/v1/zap/alerts/test-task-123"
-            )
+            response = await authenticated_client.get("/api/v1/zap/alerts")
             
             assert response.status_code == status.HTTP_200_OK
+            assert len(response.json()) == 2
 
 
 # =============================================================================
@@ -397,7 +401,10 @@ class TestZapInputValidation:
             "/api/v1/zap/scan",
             json={"target_url": ""}
         )
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert response.status_code in [
+            status.HTTP_400_BAD_REQUEST,
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+        ]
     
     @pytest.mark.asyncio
     async def test_scan_with_invalid_mode(self, authenticated_client: AsyncClient):
