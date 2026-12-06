@@ -48,3 +48,17 @@ export function useTopVulnerabilities(limit: number = 5) {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
+
+export function useTopRiskyAssets(limit: number = 5) {
+  return useQuery({
+    queryKey: ['dashboard', 'top-risky-assets', limit],
+    queryFn: () => api.getTopRiskyAssets(limit),
+  });
+}
+
+export function usePortsDistribution(limit: number = 10) {
+  return useQuery({
+    queryKey: ['dashboard', 'ports-distribution', limit],
+    queryFn: () => api.getPortsDistribution(limit),
+  });
+}

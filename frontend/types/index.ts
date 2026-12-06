@@ -536,3 +536,10 @@ export interface UserPreferences {
   security: SecurityPreferences;
   appearance: AppearancePreferences;
 }
+
+// GET /dashboard/ports-distribution
+export interface PortDistribution {
+  port: number;
+  service_name: string;
+  count: number;
+}

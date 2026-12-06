@@ -1,6 +1,7 @@
 import { useAuthStore } from './stores/auth-store';
 import type {
   LoginCredentials,
+  PortDistribution,
   CreateUserPayload,
   UserPreferences,
   LoginResponse,
@@ -172,6 +173,14 @@ class ApiClient {
 
   async getVulnerabilityTrend(): Promise<VulnerabilityTrend[]> {
     return this.request<VulnerabilityTrend[]>('/dashboard/vulnerability-trend');
+  }
+
+  async getTopRiskyAssets(limit = 5): Promise<Asset[]> {
+    return this.request<Asset[]>(`/dashboard/top-risky-assets?limit=${limit}`);
+  }
+
+  async getPortsDistribution(limit = 10): Promise<PortDistribution[]> {
+    return this.request<PortDistribution[]>(`/dashboard/ports-distribution?limit=${limit}`);
   }
 
   // Scans
