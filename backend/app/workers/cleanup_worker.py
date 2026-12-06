@@ -113,6 +113,26 @@ def cleanup_old_scans(self, days_old: int = 90):
     }
 
 
+@celery_app.task(bind=True, name="cleanup.refresh_asset_risk")
+def refresh_all_asset_risk(self):
+    """Recalcula contadores de vulnerabilidades y risk_score de todos los assets."""
+    from app.models.asset import Asset
+    from app.services.asset_risk import refresh_asset_risk_sync
+
+    db = SessionLocal()
+    try:
+        ids = db.execute(select(Asset.id)).scalars().all()
+        for start in range(0, len(ids), 500):
+            refresh_asset_risk_sync(db, ids[start:start + 500])
+        db.commit()
+        return {"status": "ok", "assets": len(ids)}
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 @celery_app.task(bind=True, name="cleanup.expired_tokens")
 def cleanup_expired_tokens(self):
     """

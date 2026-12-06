@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user, get_db
 from app.models.cve_cache import CVECache
 from app.models.user import User
+from app.services.asset_risk import refresh_asset_risk
 from app.models.vulnerability import Vulnerability, VulnerabilityStatus
 from app.schemas.cve import CVERead
 
@@ -322,7 +323,8 @@ async def update_vulnerability(
     """Actualizar estado, asignación o notas de una vulnerabilidad."""
     vuln = await _get_org_vulnerability(db, vuln_id, current_user)
 
-    if payload.status and payload.status != vuln.status:
+    status_changed = bool(payload.status and payload.status != vuln.status)
+    if status_changed:
         vuln.status = payload.status
         if payload.status in RESOLVED_STATUSES:
             vuln.resolved_at = datetime.now(timezone.utc)
@@ -336,6 +338,9 @@ async def update_vulnerability(
 
     if payload.resolution_notes is not None:
         vuln.resolution_notes = payload.resolution_notes
+
+    if status_changed:
+        await refresh_asset_risk(db, [vuln.asset_id])
 
     await db.commit()
     vuln = await _get_org_vulnerability(db, vuln_id, current_user)

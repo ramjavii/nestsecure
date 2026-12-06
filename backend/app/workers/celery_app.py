@@ -120,6 +120,11 @@ celery_app.conf.update(
             "task": "cleanup.stale_scans",
             "schedule": 900,  # Cada 15 minutos
         },
+        # Recalcular risk_score de assets (red de seguridad)
+        "refresh-asset-risk": {
+            "task": "cleanup.refresh_asset_risk",
+            "schedule": 21600,  # Cada 6 horas
+        },
         # Limpieza de tokens expirados
         "cleanup-expired-tokens": {
             "task": "cleanup.expired_tokens",

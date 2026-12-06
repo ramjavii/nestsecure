@@ -255,6 +255,9 @@ def _persist_findings(
         scan.vuln_low = stats["low"]
         scan.vuln_info = stats.get("info", 0)
         
+        from app.services.asset_risk import refresh_asset_risk_sync
+        refresh_asset_risk_sync(db, [asset.id])
+        
         db.commit()
         
         logger.info(

@@ -57,6 +57,9 @@ export function useUpdateVulnerability() {
       queryClient.invalidateQueries({ queryKey: ['vulnerability', id] });
       queryClient.invalidateQueries({ queryKey: ['vulnerabilities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      // El backend recalcula el risk_score del asset al cambiar el estado
+      queryClient.invalidateQueries({ queryKey: ['asset'] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
   });
 }
@@ -70,6 +73,9 @@ export function useUpdateVulnerabilityStatus() {
       queryClient.invalidateQueries({ queryKey: ['vulnerability', id] });
       queryClient.invalidateQueries({ queryKey: ['vulnerabilities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      // El backend recalcula el risk_score del asset al cambiar el estado
+      queryClient.invalidateQueries({ queryKey: ['asset'] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
   });
 

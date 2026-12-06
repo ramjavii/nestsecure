@@ -66,3 +66,33 @@ def test_reaps_only_stale_scans(sync_db):
 
 def test_nothing_to_reap(sync_db):
     assert reap_stale_scans(sync_db) == []
+
+
+def test_refresh_asset_risk_counts_only_active(sync_db):
+    from app.models.asset import Asset
+    from app.models.vulnerability import Vulnerability
+    from app.services.asset_risk import refresh_asset_risk_sync
+
+    org = Organization(name="Org2", slug="org2", max_assets=10, is_active=True, settings={})
+    sync_db.add(org)
+    sync_db.flush()
+    asset = Asset(organization_id=org.id, ip_address="10.0.0.5", criticality="high")
+    sync_db.add(asset)
+    scan = _scan(org.id, "completed", datetime.now(timezone.utc))
+    sync_db.add(scan)
+    sync_db.flush()
+    for sev, status in [("critical", "open"), ("high", "in_progress"), ("high", "fixed"), ("low", "open")]:
+        sync_db.add(Vulnerability(
+            organization_id=org.id, asset_id=asset.id, scan_id=scan.id, name=f"{sev}-{status}", description="d",
+            severity=sev, status=status,
+        ))
+    sync_db.commit()
+
+    refresh_asset_risk_sync(sync_db, [asset.id])
+    sync_db.commit()
+    sync_db.refresh(asset)
+
+    assert asset.vuln_critical_count == 1
+    assert asset.vuln_high_count == 1
+    assert asset.vuln_low_count == 1
+    assert asset.risk_score > 0
