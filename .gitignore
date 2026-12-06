@@ -29,7 +29,6 @@ env/
 # Backend
 backend/.env
 backend/.env.local
-backend/alembic.ini
 *.log
 *.sqlite
 *.db
