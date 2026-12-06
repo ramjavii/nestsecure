@@ -48,7 +48,7 @@ logger = get_logger(__name__)
 # CONFIGURACIÓN
 # =============================================================================
 
-QUEUE_NAME = "openvas"
+QUEUE_NAME = "scanning"
 DEFAULT_SCAN_TIMEOUT = 7200  # 2 horas
 DEFAULT_POLL_INTERVAL = 30  # segundos
 MAX_RETRIES = 3

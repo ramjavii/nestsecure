@@ -91,14 +91,19 @@ celery_app.conf.update(
     # -------------------------------------------------------------------------
     # Routes (opcional - para diferentes colas)
     # -------------------------------------------------------------------------
+    # Las colas deben coincidir con las que consumen los workers en
+    # docker-compose*.yml: scanning, enrichment, reports, maintenance, celery.
+    task_default_queue="celery",
     task_routes={
-        "app.workers.nmap_worker.*": {"queue": "default"},
-        "app.workers.openvas_worker.*": {"queue": "default"},
-        "app.workers.nuclei_worker.*": {"queue": "default"},
-        "app.workers.zap_worker.*": {"queue": "default"},
-        "app.workers.cve_worker.*": {"queue": "default"},
-        "app.workers.report_worker.*": {"queue": "default"},
-        "app.workers.cleanup_worker.*": {"queue": "default"},
+        "app.workers.nmap_worker.*": {"queue": "scanning"},
+        "nmap.*": {"queue": "scanning"},
+        "nuclei.*": {"queue": "scanning"},
+        "zap.*": {"queue": "scanning"},
+        "openvas.*": {"queue": "scanning"},
+        "cve.*": {"queue": "enrichment"},
+        "app.workers.correlation_worker.*": {"queue": "enrichment"},
+        "report.*": {"queue": "reports"},
+        "cleanup.*": {"queue": "maintenance"},
     },
     
     # -------------------------------------------------------------------------

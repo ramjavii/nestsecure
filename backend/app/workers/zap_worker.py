@@ -404,7 +404,7 @@ def zap_spa_scan(
 
 @celery_app.task(
     name="zap.get_version",
-    queue="default",
+    queue="scanning",
 )
 def zap_get_version() -> Dict:
     """Obtener versión de ZAP."""
@@ -431,7 +431,7 @@ def zap_get_version() -> Dict:
 
 @celery_app.task(
     name="zap.get_alerts",
-    queue="default",
+    queue="scanning",
 )
 def zap_get_alerts(
     base_url: Optional[str] = None,
@@ -462,7 +462,7 @@ def zap_get_alerts(
 
 @celery_app.task(
     name="zap.clear_session",
-    queue="default",
+    queue="scanning",
 )
 def zap_clear_session() -> Dict:
     """Limpiar sesión de ZAP (nueva sesión)."""
@@ -477,7 +477,7 @@ def zap_clear_session() -> Dict:
 
 @celery_app.task(
     name="zap.get_scan_policies",
-    queue="default",
+    queue="scanning",
 )
 def zap_get_scan_policies() -> Dict:
     """Obtener políticas de escaneo disponibles."""
