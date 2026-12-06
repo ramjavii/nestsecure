@@ -6,14 +6,14 @@ import { test as base, expect } from '@playwright/test';
  * `page.goto` wait until the network is idle (data loaded) before returning.
  */
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     const goto = page.goto.bind(page);
     page.goto = async (url, options) => {
       const response = await goto(url, options);
       await page.waitForLoadState('networkidle').catch(() => undefined);
       return response;
     };
-    await use(page);
+    await provide(page);
   },
 });
 
