@@ -716,3 +716,118 @@ async def list_nuclei_scans(
         page_size=page_size,
         pages=pages,
     )
+
+
+# =============================================================================
+# ENDPOINTS - HEALTH & CANCEL
+# =============================================================================
+
+def _nuclei_health_sync() -> dict:
+    """Comprueba binario, versión y templates de Nuclei (bloqueante)."""
+    import os
+    import shutil
+    import subprocess
+
+    from app.config import settings
+
+    path = shutil.which("nuclei") or (
+        settings.NUCLEI_PATH if os.path.isfile(settings.NUCLEI_PATH) else None
+    )
+    templates_path = settings.NUCLEI_TEMPLATES_PATH
+    info = {
+        "status": "unavailable",
+        "nuclei_installed": path is not None,
+        "nuclei_version": None,
+        "templates_path": templates_path if os.path.isdir(templates_path) else None,
+        "templates_count": None,
+        "last_updated": None,
+    }
+    if path is None:
+        return info
+
+    try:
+        out = subprocess.run(
+            [path, "-version"], capture_output=True, text=True, timeout=15
+        )
+        text = (out.stdout + out.stderr).strip()
+        for line in text.splitlines():
+            if "version" in line.lower():
+                info["nuclei_version"] = line.split()[-1].lstrip("v")
+                break
+    except (subprocess.SubprocessError, OSError) as e:
+        logger.warning(f"No se pudo obtener la versión de Nuclei: {e}")
+
+    if info["templates_path"]:
+        count = 0
+        newest = 0.0
+        for root, _dirs, files in os.walk(templates_path):
+            for name in files:
+                if name.endswith((".yaml", ".yml")):
+                    count += 1
+            newest = max(newest, os.path.getmtime(root))
+        info["templates_count"] = count
+        if newest:
+            info["last_updated"] = datetime.fromtimestamp(newest, tz=timezone.utc).isoformat()
+
+    info["status"] = "healthy" if info["nuclei_version"] else "degraded"
+    return info
+
+
+@router.get(
+    "/health",
+    summary="Estado de Nuclei",
+    description="Comprueba si Nuclei está instalado, su versión y los templates disponibles.",
+)
+async def get_nuclei_health(
+    current_user: User = Depends(get_current_user),
+):
+    """Estado del scanner Nuclei en el servidor de la API."""
+    from starlette.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(_nuclei_health_sync)
+
+
+@router.post(
+    "/scan/{task_id}/cancel",
+    summary="Cancelar escaneo Nuclei",
+    description="Revoca la tarea Celery y marca el scan como cancelado.",
+)
+async def cancel_nuclei_scan(
+    task_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cancela un escaneo Nuclei en cola o en ejecución."""
+    result = await db.execute(
+        select(Scan).where(
+            Scan.celery_task_id == task_id,
+            Scan.organization_id == current_user.organization_id,
+        )
+    )
+    scan = result.scalar_one_or_none()
+    if scan is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Escaneo no encontrado",
+        )
+
+    finished = {ScanStatus.COMPLETED.value, ScanStatus.FAILED.value, ScanStatus.CANCELLED.value}
+    if scan.status in finished:
+        return {
+            "task_id": task_id,
+            "status": scan.status,
+            "message": "El escaneo ya había terminado",
+        }
+
+    from app.workers.celery_app import celery_app
+
+    celery_app.control.revoke(task_id, terminate=True)
+    scan.status = ScanStatus.CANCELLED.value
+    scan.completed_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    return {
+        "task_id": task_id,
+        "status": ScanStatus.CANCELLED.value,
+        "message": "Escaneo cancelado",
+    }

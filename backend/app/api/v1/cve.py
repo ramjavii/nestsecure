@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -156,6 +157,63 @@ async def search_cves(
 # =============================================================================
 # Get CVE Details
 # =============================================================================
+@router.get(
+    "/trending",
+    response_model=list[CVEReadMinimal],
+    summary="CVEs más consultados",
+    description="CVEs del caché ordenados por número de consultas y CVSS",
+)
+async def get_trending_cves(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentActiveUser,
+    limit: int = Query(default=10, ge=1, le=50),
+):
+    """Devuelve los CVEs más consultados (hit_count) y, a igualdad, los más graves."""
+    stmt = (
+        select(CVECache)
+        .order_by(CVECache.hit_count.desc(), CVECache.cvss_v3_score.desc().nulls_last())
+        .limit(limit)
+    )
+    result = await db.execute(stmt)
+    return [CVEReadMinimal.model_validate(c) for c in result.scalars().all()]
+
+
+class CVEBulkLookupRequest(BaseModel):
+    """Payload para buscar varios CVEs a la vez."""
+
+    cve_ids: list[str] = Field(..., min_length=1, max_length=100)
+
+
+class CVEBulkLookupResponse(BaseModel):
+    """CVEs encontrados en caché y los IDs que no están."""
+
+    found: list[CVERead]
+    not_found: list[str]
+
+
+@router.post(
+    "/lookup",
+    response_model=CVEBulkLookupResponse,
+    summary="Buscar varios CVEs",
+    description="Busca una lista de CVE IDs en el caché",
+)
+async def bulk_lookup_cves(
+    payload: CVEBulkLookupRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentActiveUser,
+):
+    """Devuelve los CVEs del caché que coinciden y la lista de los no encontrados."""
+    wanted = list(dict.fromkeys(c.strip().upper() for c in payload.cve_ids if c.strip()))
+    stmt = select(CVECache).where(CVECache.cve_id.in_(wanted))
+    result = await db.execute(stmt)
+    found = result.scalars().all()
+    found_ids = {c.cve_id for c in found}
+    return CVEBulkLookupResponse(
+        found=[CVERead.model_validate(c) for c in found],
+        not_found=[c for c in wanted if c not in found_ids],
+    )
+
+
 @router.get(
     "/{cve_id}",
     response_model=CVERead,
