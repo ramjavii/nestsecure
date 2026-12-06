@@ -141,3 +141,10 @@ celeryd@*.%h.pid
 # VS Code
 .vscode/settings.json
 .vscode/launch.json
+
+# Next.js / frontend build artifacts
+frontend/.next/
+frontend/out/
+frontend/test-results/
+frontend/playwright-report/
+frontend/*.tsbuildinfo

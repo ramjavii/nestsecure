@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Loader2, CheckCircle, XCircle, Clock, Pause } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
@@ -66,7 +65,6 @@ export function ScanProgress({
   className 
 }: ScanProgressProps) {
   const { data: scan, isLoading, error } = useScanStatus(scanId);
-  const [animatedProgress, setAnimatedProgress] = useState(0);
 
   if (isLoading) {
     return (
@@ -92,11 +90,6 @@ export function ScanProgress({
 
   // Forzar 100% cuando el scan está completado
   const displayProgress = scan.status === 'completed' ? 100 : (scan.progress || 0);
-
-  // Animar el progreso suavemente
-  useEffect(() => {
-    setAnimatedProgress(displayProgress);
-  }, [displayProgress]);
 
   // Tamaños
   const sizeClasses = {
@@ -136,7 +129,7 @@ export function ScanProgress({
       {/* Progress Bar */}
       <div className="relative">
         <Progress 
-          value={animatedProgress} 
+          value={displayProgress} 
           className={cn(
             progressHeight[size],
             'transition-all duration-500 ease-out'

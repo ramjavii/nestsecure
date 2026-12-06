@@ -164,6 +164,7 @@ export interface ScanVulnerabilitySummary {
   host: string | null;
   port: number | null;
   cve_ids: string[];
+  affected_count?: number;  // Number of hosts affected (deduplicated results)
 }
 
 export interface ScanResultsSummary {

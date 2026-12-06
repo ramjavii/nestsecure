@@ -598,9 +598,9 @@ export default function ScanDetailPage({ params }: ScanDetailPageProps) {
                           <TableCell>
                             <div className="max-w-md">
                               <p className="font-medium truncate">{vuln.name}</p>
-                              {(vuln as any).affected_count > 1 && (
+                              {(vuln.affected_count ?? 1) > 1 && (
                                 <p className="text-xs text-muted-foreground">
-                                  Afecta a {(vuln as any).affected_count} hosts
+                                  Afecta a {(vuln.affected_count ?? 1)} hosts
                                 </p>
                               )}
                             </div>
