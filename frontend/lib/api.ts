@@ -1,6 +1,7 @@
 import { useAuthStore } from './stores/auth-store';
 import type {
   LoginCredentials,
+  UserPreferences,
   LoginResponse,
   User,
   Scan,
@@ -321,6 +322,24 @@ class ApiClient {
   }): Promise<User> {
     return this.request<User>(`/users/${userId}`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMe(payload: { full_name?: string; avatar_url?: string }): Promise<User> {
+    return this.request<User>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getMyPreferences(): Promise<UserPreferences> {
+    return this.request<UserPreferences>('/users/me/preferences');
+  }
+
+  async updateMyPreferences(payload: Partial<UserPreferences>): Promise<UserPreferences> {
+    return this.request<UserPreferences>('/users/me/preferences', {
+      method: 'PUT',
       body: JSON.stringify(payload),
     });
   }

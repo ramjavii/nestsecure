@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/page-header";
 import { SeverityBadge } from "@/components/shared/severity-badge";
 import { CardSkeleton } from "@/components/shared/loading-skeleton";
-import { useVulnerability, useUpdateVulnerabilityStatus } from "@/hooks/use-vulnerabilities";
+import { useVulnerability, useUpdateVulnerability, useUpdateVulnerabilityStatus } from "@/hooks/use-vulnerabilities";
 import { useToast } from "@/hooks/use-toast";
 import type { VulnerabilityStatus } from "@/types";
 import { format } from "date-fns";
@@ -86,7 +86,24 @@ export default function VulnerabilityDetailPage({
   const { toast } = useToast();
   const { vulnerability, isLoading, error, refetch } = useVulnerability(id);
   const { updateStatus, isUpdating } = useUpdateVulnerabilityStatus();
-  const [notes, setNotes] = useState("");
+  const updateVulnerability = useUpdateVulnerability();
+  // null = the user hasn't edited yet, so show what is saved
+  const [notesDraft, setNotesDraft] = useState<string | null>(null);
+  const notes = notesDraft ?? vulnerability?.resolution_notes ?? "";
+
+  const handleSaveNotes = async () => {
+    try {
+      await updateVulnerability.mutateAsync({ id, payload: { resolution_notes: notes } });
+      setNotesDraft(null);
+      toast({ title: "Notas guardadas" });
+    } catch {
+      toast({
+        title: "Error",
+        description: "No se pudieron guardar las notas",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleStatusChange = async (newStatus: VulnerabilityStatus) => {
     try {
@@ -380,10 +397,16 @@ export default function VulnerabilityDetailPage({
               <Textarea
                 placeholder="Agregar notas sobre esta vulnerabilidad..."
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => setNotesDraft(e.target.value)}
                 className="min-h-[100px] bg-secondary border-border resize-none"
               />
-              <Button size="sm">Guardar Notas</Button>
+              <Button
+                size="sm"
+                onClick={handleSaveNotes}
+                disabled={updateVulnerability.isPending || notesDraft === null}
+              >
+                {updateVulnerability.isPending ? "Guardando..." : "Guardar Notas"}
+              </Button>
             </CardContent>
           </Card>
         </div>

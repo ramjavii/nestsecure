@@ -216,3 +216,51 @@ class UserLogin(BaseSchema):
 class UserRegister(UserCreate):
     """Schema para registro (igual que create por ahora)."""
     pass
+
+
+# =============================================================================
+# Perfil propio y preferencias
+# =============================================================================
+class UserSelfUpdate(BaseSchema):
+    """Campos que un usuario puede cambiar de su propio perfil."""
+
+    full_name: Optional[str] = Field(None, min_length=2, max_length=255)
+    avatar_url: Optional[str] = Field(None, max_length=500)
+
+
+class NotificationPreferences(BaseSchema):
+    email_critical: bool = True
+    email_high: bool = True
+    email_medium: bool = False
+    email_scan_complete: bool = True
+    push_enabled: bool = False
+    daily_digest: bool = True
+    weekly_report: bool = True
+
+
+class SecurityPreferences(BaseSchema):
+    session_timeout: str = Field("30", pattern=r"^\d{1,4}$")
+    ip_whitelist: str = Field("", max_length=2000)
+
+
+class AppearancePreferences(BaseSchema):
+    theme: str = Field("dark", pattern=r"^(light|dark|system)$")
+    language: str = Field("es", pattern=r"^(es|en)$")
+    timezone: str = Field("America/Mexico_City", max_length=64)
+    date_format: str = Field("DD/MM/YYYY", max_length=20)
+
+
+class UserPreferences(BaseSchema):
+    """Preferencias del usuario, guardadas en users.preferences."""
+
+    notifications: NotificationPreferences = Field(default_factory=NotificationPreferences)
+    security: SecurityPreferences = Field(default_factory=SecurityPreferences)
+    appearance: AppearancePreferences = Field(default_factory=AppearancePreferences)
+
+
+class UserPreferencesUpdate(BaseSchema):
+    """Actualización parcial: solo se reemplazan las secciones enviadas."""
+
+    notifications: Optional[NotificationPreferences] = None
+    security: Optional[SecurityPreferences] = None
+    appearance: Optional[AppearancePreferences] = None

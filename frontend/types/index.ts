@@ -264,7 +264,8 @@ export interface ScanLogsResponse {
 
 export interface UpdateVulnerabilityPayload {
   status?: VulnStatus;
-  assigned_to?: string;
+  assigned_to_id?: string;
+  resolution_notes?: string;
 }
 
 // Dashboard types
@@ -493,4 +494,33 @@ export interface ReportListResponse {
   total: number;
   page: number;
   page_size: number;
+}
+
+// User preferences (GET/PUT /users/me/preferences)
+export interface NotificationPreferences {
+  email_critical: boolean;
+  email_high: boolean;
+  email_medium: boolean;
+  email_scan_complete: boolean;
+  push_enabled: boolean;
+  daily_digest: boolean;
+  weekly_report: boolean;
+}
+
+export interface SecurityPreferences {
+  session_timeout: string;
+  ip_whitelist: string;
+}
+
+export interface AppearancePreferences {
+  theme: 'light' | 'dark' | 'system';
+  language: 'es' | 'en';
+  timezone: string;
+  date_format: string;
+}
+
+export interface UserPreferences {
+  notifications: NotificationPreferences;
+  security: SecurityPreferences;
+  appearance: AppearancePreferences;
 }

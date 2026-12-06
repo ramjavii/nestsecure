@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/types';
+import type { User, UserPreferences } from '@/types';
 
 interface ProfileUpdatePayload {
   full_name?: string;
@@ -64,7 +64,8 @@ export function useUpdateProfile() {
   const mutation = useMutation({
     mutationFn: async (payload: ProfileUpdatePayload) => {
       if (!user?.id) throw new Error('No user logged in');
-      return api.updateUser(user.id, payload);
+      // /users/me lets any role edit its own name (PATCH /users/{id} is admin-only)
+      return api.updateMe({ full_name: payload.full_name });
     },
     onSuccess: (updatedUser) => {
       // Update the auth store
@@ -125,6 +126,41 @@ export function useChangePassword() {
     changePasswordAsync: mutation.mutateAsync,
     isChanging: mutation.isPending,
     error: mutation.error,
+  };
+}
+
+/**
+ * Hook for the user's saved preferences (notifications, security, appearance)
+ */
+export function usePreferences() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const query = useQuery({
+    queryKey: ['preferences'],
+    queryFn: () => api.getMyPreferences(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const mutation = useMutation({
+    mutationFn: (payload: Partial<UserPreferences>) => api.updateMyPreferences(payload),
+    onSuccess: (prefs) => {
+      queryClient.setQueryData(['preferences'], prefs);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error al guardar',
+        description: error.message || 'No se pudieron guardar tus preferencias.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  return {
+    preferences: query.data,
+    isLoading: query.isLoading,
+    savePreferencesAsync: mutation.mutateAsync,
+    isSavingPreferences: mutation.isPending,
   };
 }
 
