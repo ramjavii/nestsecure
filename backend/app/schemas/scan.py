@@ -13,7 +13,7 @@ Incluye validación de datos para:
 from datetime import datetime
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.schemas.common import BaseSchema, IDSchema, TimestampSchema
 
@@ -79,6 +79,19 @@ class ScanCreate(ScanBase):
         max_length=100,
         description="Expresión cron para scans programados"
     )
+
+    @field_validator("port_range")
+    @classmethod
+    def validate_port_range(cls, v: Optional[str]) -> Optional[str]:
+        """Acepta puertos y rangos separados por comas (ej. '22,80,8000-8100')."""
+        if v is None or not v.strip():
+            return None
+        from app.utils.helpers import is_valid_port_spec
+
+        v = v.replace(" ", "")
+        if not is_valid_port_spec(v):
+            raise ValueError("Rango de puertos inválido. Ejemplos: '22,80,443' o '1-1024'")
+        return v
 
 
 class ScanUpdate(BaseSchema):
