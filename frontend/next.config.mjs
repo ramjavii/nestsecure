@@ -8,7 +8,7 @@ const nextConfig = {
   
   // TypeScript - ignorar errores de build en desarrollo
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   
   // Imágenes - desoptimizadas para simplicidad
