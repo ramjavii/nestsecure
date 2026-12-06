@@ -110,7 +110,7 @@ docker compose exec api alembic upgrade head
 docker compose exec api python scripts/create_demo.py
 
 # Credenciales por defecto:
-# Email: admin@nestsecure.local
+# Email: admin@nestsecure.com
 # Password: Admin123!
 ```
 
