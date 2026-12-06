@@ -90,7 +90,13 @@ export default function DashboardPage() {
           isLoading={trendLoading}
         />
         <SeverityPieChart
-          data={displayStats.vulnerabilities}
+          data={{
+            critical: displayStats.vulnerabilities?.critical || 0,
+            high: displayStats.vulnerabilities?.high || 0,
+            medium: displayStats.vulnerabilities?.medium || 0,
+            low: displayStats.vulnerabilities?.low || 0,
+            info: displayStats.vulnerabilities?.info || 0,
+          }}
           isLoading={statsLoading}
         />
       </div>

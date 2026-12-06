@@ -61,7 +61,9 @@ const emptyAsset: Asset = {
   is_reachable: false,
   tags: [],
   description: undefined,
-  last_seen_at: null,
+  first_seen: null,
+  last_seen: null,
+  last_scanned: null,
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
 };
@@ -217,8 +219,8 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
         <StatCard
           title="Último escaneo"
           value={
-            displayAsset.last_seen_at
-              ? formatDistanceToNow(new Date(displayAsset.last_seen_at), { locale: es })
+            displayAsset.last_scanned
+              ? formatDistanceToNow(new Date(displayAsset.last_scanned), { addSuffix: true, locale: es })
               : '-'
           }
           icon={Radar}

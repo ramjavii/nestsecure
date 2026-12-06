@@ -196,7 +196,7 @@ export default function CVESearchPage() {
               <CardContent>
                 <div className="text-2xl font-bold">{stats.total_cves?.toLocaleString() || '0'}</div>
                 <p className="text-xs text-muted-foreground">
-                  {stats.avg_cvss ? `CVSS promedio: ${stats.avg_cvss.toFixed(1)}` : 'Sin datos'}
+                  {stats.average_cvss ? `CVSS promedio: ${stats.average_cvss.toFixed(1)}` : 'Sin datos'}
                 </p>
               </CardContent>
             </Card>
@@ -226,7 +226,7 @@ export default function CVESearchPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-orange-600">
-                  {stats.in_kev?.toLocaleString() || '0'}
+                  {stats.in_cisa_kev?.toLocaleString() || '0'}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Known Exploited Vulnerabilities
@@ -247,7 +247,7 @@ export default function CVESearchPage() {
                   }
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Estado: {stats.sync_status || 'Desconocido'}
+                  {stats.newest_cve ? `Más reciente: ${stats.newest_cve}` : 'Sin sincronizar'}
                 </p>
               </CardContent>
             </Card>

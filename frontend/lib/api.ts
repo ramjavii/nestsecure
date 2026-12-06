@@ -11,7 +11,6 @@ import type {
   UpdateVulnerabilityPayload,
   DashboardStats,
   VulnerabilityTrend,
-  HealthStatus,
   Service,
   ScanResultsResponse,
   ScanHostsResponse,
@@ -142,7 +141,7 @@ class ApiClient {
   }
 
   async getRecentScans(): Promise<Scan[]> {
-    return this.request<Scan[]>('/dashboard/recent-scans');
+    return this.request<Scan[]>('/dashboard/recent-scans?limit=5');
   }
 
   async getRecentAssets(): Promise<Asset[]> {
@@ -241,7 +240,7 @@ class ApiClient {
 
   async updateAsset(id: string, payload: Partial<CreateAssetPayload>): Promise<Asset> {
     return this.request<Asset>(`/assets/${id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }
@@ -273,7 +272,8 @@ class ApiClient {
     sort_order?: 'asc' | 'desc';
     page?: number;
     limit?: number;
-  }): Promise<Vulnerability[]> {
+    asset_id?: string;
+  }): Promise<PaginatedResponse<Vulnerability>> {
     const searchParams = new URLSearchParams();
     if (params?.severity) searchParams.append('severity', params.severity);
     if (params?.status) searchParams.append('status', params.status);
@@ -282,9 +282,10 @@ class ApiClient {
     if (params?.sort_order) searchParams.append('sort_order', params.sort_order);
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.limit) searchParams.append('page_size', params.limit.toString());
+    if (params?.asset_id) searchParams.append('asset_id', params.asset_id);
     
     const query = searchParams.toString();
-    return this.request<Vulnerability[]>(`/vulnerabilities${query ? `?${query}` : ''}`);
+    return this.request<PaginatedResponse<Vulnerability>>(`/vulnerabilities${query ? `?${query}` : ''}`);
   }
 
   async getVulnerability(id: string): Promise<Vulnerability> {
@@ -332,11 +333,6 @@ class ApiClient {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
-  }
-
-  // Health
-  async getHealthStatus(): Promise<HealthStatus> {
-    return this.request<HealthStatus>('/health/services');
   }
 
   // ==========================================================================
@@ -387,7 +383,7 @@ class ApiClient {
    * Get CVE statistics
    */
   async getCVEStats(): Promise<CVEStats> {
-    return this.request<CVEStats>('/cve/stats');
+    return this.request<CVEStats>('/cve/stats/summary');
   }
 
   /**
@@ -532,108 +528,6 @@ class ApiClient {
     details: Record<string, unknown>;
   }> {
     return this.request(`/network/check-ip/${encodeURIComponent(ip)}`);
-  }
-
-  // ===========================================================================
-  // CORRELATION API
-  // ===========================================================================
-
-  /**
-   * Correlate a service with CVEs from NVD
-   */
-  async correlateService(
-    serviceId: string,
-    options?: { autoCreateVuln?: boolean; maxCves?: number }
-  ): Promise<{
-    service_id: string;
-    cpe: string | null;
-    cpe_confidence: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    status: string;
-    cves: string[];
-    error: string | null;
-  }> {
-    return this.request(`/correlation/services/${serviceId}/correlate`, {
-      method: 'POST',
-      body: JSON.stringify({
-        auto_create_vuln: options?.autoCreateVuln ?? true,
-        max_cves: options?.maxCves ?? 10,
-      }),
-    });
-  }
-
-  /**
-   * Correlate all services of a scan with CVEs
-   */
-  async correlateScan(
-    scanId: string,
-    options?: { autoCreate?: boolean; maxCvesPerService?: number }
-  ): Promise<{
-    scan_id: string;
-    services_processed: number;
-    services_with_cpe: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    status: string;
-    services: Array<{
-      service_id: string;
-      cpe: string | null;
-      cves_found: number;
-      status: string;
-    }>;
-  }> {
-    const params = new URLSearchParams();
-    if (options?.autoCreate !== undefined) {
-      params.set('auto_create', String(options.autoCreate));
-    }
-    if (options?.maxCvesPerService) {
-      params.set('max_cves_per_service', String(options.maxCvesPerService));
-    }
-    
-    return this.request(`/correlation/scans/${scanId}/correlate?${params}`, {
-      method: 'POST',
-    });
-  }
-
-  /**
-   * Correlate all services of an asset with CVEs
-   */
-  async correlateAsset(
-    assetId: string,
-    autoCreate: boolean = true
-  ): Promise<{
-    asset_id: string;
-    services_processed: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    services: Array<{
-      service_id: string;
-      cpe: string | null;
-      cves_found: number;
-    }>;
-  }> {
-    return this.request(
-      `/correlation/assets/${assetId}/correlate?auto_create=${autoCreate}`,
-      { method: 'POST' }
-    );
-  }
-
-  /**
-   * Get CPE information for a service
-   */
-  async getServiceCPE(serviceId: string): Promise<{
-    service_id: string;
-    port: number;
-    protocol: string;
-    service_name: string | null;
-    product: string | null;
-    version: string | null;
-    cpe: string | null;
-    cpe_source: string;
-    confidence: number;
-  }> {
-    return this.request(`/correlation/cpe/${serviceId}`);
   }
 
   // ==========================================================================

@@ -71,9 +71,16 @@ export interface CreateScanPayload {
 }
 
 // Asset types
-export type AssetType = 'server' | 'workstation' | 'network_device' | 'iot' | 'other';
+export type AssetType =
+  | 'server'
+  | 'workstation'
+  | 'network_device'
+  | 'container'
+  | 'cloud_instance'
+  | 'iot_device'
+  | 'other';
 export type Criticality = 'critical' | 'high' | 'medium' | 'low';
-export type AssetStatus = 'active' | 'inactive' | 'maintenance';
+export type AssetStatus = 'active' | 'inactive' | 'maintenance' | 'decommissioned';
 
 export interface Asset {
   id: string;
@@ -83,14 +90,21 @@ export interface Asset {
   type?: AssetType; // Alias for asset_type
   mac_address: string | null;
   operating_system: string | null;
+  os_version?: string | null;
   asset_type: AssetType;
   criticality: Criticality;
   status: AssetStatus;
   risk_score: number;
   is_reachable: boolean;
   tags: string[];
-  description?: string;
-  last_seen_at: string | null;
+  description?: string | null;
+  vuln_critical_count?: number;
+  vuln_high_count?: number;
+  vuln_medium_count?: number;
+  vuln_low_count?: number;
+  first_seen: string | null;
+  last_seen: string | null;
+  last_scanned: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -111,22 +125,31 @@ export interface Service {
   asset_id: string;
   port: number;
   protocol: 'tcp' | 'udp';
-  service_name: string;
+  service_name: string | null;
+  product?: string | null;
   version: string | null;
-  state: 'open' | 'closed' | 'filtered';
+  cpe?: string | null;
+  state: 'open' | 'closed' | 'filtered' | string;
   banner: string | null;
-  detected_at: string;
+  ssl_enabled?: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 // Vulnerability types
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
-export type VulnStatus = 'open' | 'in_progress' | 'resolved' | 'false_positive' | 'accepted';
+export type VulnStatus =
+  | 'open'
+  | 'acknowledged'
+  | 'in_progress'
+  | 'fixed'
+  | 'false_positive'
+  | 'accepted_risk';
 export type VulnerabilityStatus = VulnStatus;
 
 export interface Vulnerability {
   id: string;
   name: string;
-  title?: string; // Alias for name
   description: string;
   severity: Severity;
   status: VulnStatus;
@@ -134,24 +157,34 @@ export interface Vulnerability {
   cvss_score: number | null;
   cvss_vector: string | null;
   cwe_id: string | null;
-  asset_id: string;
-  asset?: Asset;
-  service_id?: string;
-  service?: Service;
+  host: string | null;
+  port: number | null;
   solution: string | null;
-  remediation?: string | null;
   references: string[];
-  evidence?: string;
+  evidence?: string | null;
   exploit_available: boolean;
-  detected_at: string;
-  updated_at: string;
+  asset_id: string;
+  scan_id: string;
+  service_id?: string | null;
+  assigned_to_id?: string | null;
+  resolution_notes?: string | null;
   resolved_at?: string | null;
+  first_detected_at: string;
+  last_detected_at: string;
+  times_detected?: number;
+  created_at: string;
+  updated_at: string;
+  asset?: {
+    id: string;
+    ip_address: string;
+    hostname: string | null;
+  } | null;
   scan?: {
     id: string;
     name: string;
-    type?: string;
-    started_at?: string;
-  };
+    scan_type: string;
+    started_at?: string | null;
+  } | null;
 }
 
 // Scan Results types
@@ -240,11 +273,16 @@ export interface DashboardStats {
     total: number;
     active: number;
     inactive: number;
-    by_type: Record<AssetType, number>;
+    maintenance?: number;
+    reachable?: number;
+    by_criticality?: Record<Criticality, number>;
   };
   services: {
     total: number;
     open: number;
+    closed?: number;
+    filtered?: number;
+    with_ssl?: number;
   };
   vulnerabilities: {
     total: number;
@@ -259,9 +297,20 @@ export interface DashboardStats {
   scans: {
     total: number;
     running: number;
+    queued?: number;
     completed: number;
+    failed?: number;
   };
   risk_score: number;
+  risk?: {
+    average_score: number;
+    assets_at_risk: number;
+  };
+  activity?: {
+    new_assets_7d: number;
+    scanned_assets_7d: number;
+  };
+  generated_at?: string;
 }
 
 export interface VulnerabilityTrend {
@@ -285,17 +334,6 @@ export interface PaginatedResponse<T> {
 export interface ApiError {
   detail: string;
   status_code: number;
-}
-
-// Health check
-export interface HealthStatus {
-  status: 'healthy' | 'unhealthy';
-  services: {
-    database: 'connected' | 'disconnected';
-    gvm: 'connected' | 'disconnected';
-    nmap: 'available' | 'unavailable';
-    nuclei: 'available' | 'unavailable';
-  };
 }
 
 // =============================================================================
@@ -366,12 +404,13 @@ export interface CVESearchParams {
 
 export interface CVEStats {
   total_cves: number;
-  by_severity: Record<CVESeverity, number>;
+  by_severity: Partial<Record<CVESeverity, number>>;
   with_exploits: number;
-  in_kev: number;
-  avg_cvss: number | null;
+  in_cisa_kev: number;
+  average_cvss: number | null;
   last_sync: string | null;
-  sync_status: 'idle' | 'running' | 'failed';
+  oldest_cve?: string | null;
+  newest_cve?: string | null;
 }
 
 export interface CVESyncRequest {

@@ -40,6 +40,7 @@ import { SeverityBadge } from "@/components/shared/severity-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TableSkeleton } from "@/components/shared/loading-skeleton";
 import { useVulnerabilities } from "@/hooks/use-vulnerabilities";
+import { useDashboardStats } from "@/hooks/use-dashboard";
 import type { Vulnerability, VulnerabilityStatus, Severity } from "@/types";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
@@ -53,13 +54,18 @@ const statusConfig: Record<
     icon: <AlertTriangle className="h-3 w-3" />,
     className: "bg-red-500/20 text-red-400 border-red-500/30",
   },
+  acknowledged: {
+    label: "Reconocida",
+    icon: <Clock className="h-3 w-3" />,
+    className: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+  },
   in_progress: {
     label: "En Progreso",
     icon: <Clock className="h-3 w-3" />,
     className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
   },
-  resolved: {
-    label: "Resuelta",
+  fixed: {
+    label: "Corregida",
     icon: <CheckCircle2 className="h-3 w-3" />,
     className: "bg-green-500/20 text-green-400 border-green-500/30",
   },
@@ -68,8 +74,8 @@ const statusConfig: Record<
     icon: <XCircle className="h-3 w-3" />,
     className: "bg-gray-500/20 text-gray-400 border-gray-500/30",
   },
-  accepted: {
-    label: "Aceptada",
+  accepted_risk: {
+    label: "Riesgo aceptado",
     icon: <CheckCircle2 className="h-3 w-3" />,
     className: "bg-blue-500/20 text-blue-400 border-blue-500/30",
   },
@@ -120,16 +126,9 @@ function VulnerabilitiesPageContent() {
     setPage(1);
   };
 
-  // Summary stats
-  const stats = useMemo(() => {
-    if (!vulnerabilities.length) return null;
-    return {
-      critical: vulnerabilities.filter((v: Vulnerability) => v.severity === "critical").length,
-      high: vulnerabilities.filter((v: Vulnerability) => v.severity === "high").length,
-      medium: vulnerabilities.filter((v: Vulnerability) => v.severity === "medium").length,
-      low: vulnerabilities.filter((v: Vulnerability) => v.severity === "low").length,
-    };
-  }, [vulnerabilities]);
+  // Totales de toda la organización (no solo de la página actual)
+  const { data: dashboardStats } = useDashboardStats();
+  const stats = dashboardStats?.vulnerabilities;
 
   return (
     <div className="flex flex-col gap-6">
@@ -245,10 +244,11 @@ function VulnerabilitiesPageContent() {
                 <SelectContent>
                   <SelectItem value="all">Todos</SelectItem>
                   <SelectItem value="open">Abierta</SelectItem>
+                  <SelectItem value="acknowledged">Reconocida</SelectItem>
                   <SelectItem value="in_progress">En Progreso</SelectItem>
-                  <SelectItem value="resolved">Resuelta</SelectItem>
+                  <SelectItem value="fixed">Corregida</SelectItem>
                   <SelectItem value="false_positive">Falso Positivo</SelectItem>
-                  <SelectItem value="accepted">Aceptada</SelectItem>
+                  <SelectItem value="accepted_risk">Riesgo aceptado</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -360,13 +360,12 @@ function VulnerabilitiesPageContent() {
                           )}
                         </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          {vuln.detected_at ? formatDistanceToNow(new Date(vuln.detected_at), {
-                            addSuffix: true,
-                            locale: es,
-                          }) : vuln.created_at ? formatDistanceToNow(new Date(vuln.created_at), {
-                            addSuffix: true,
-                            locale: es,
-                          }) : '-'}
+                          {vuln.first_detected_at
+                            ? formatDistanceToNow(new Date(vuln.first_detected_at), {
+                                addSuffix: true,
+                                locale: es,
+                              })
+                            : "-"}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -415,6 +414,12 @@ function VulnerabilitiesPageContent() {
   );
 }
 
+// Remonta el contenido cuando cambia ?search= (p. ej. búsqueda desde la topbar)
+function KeyedVulnerabilitiesPageContent() {
+  const searchParams = useSearchParams();
+  return <VulnerabilitiesPageContent key={searchParams.get("search") ?? ""} />;
+}
+
 export default function VulnerabilitiesPage() {
   return (
     <Suspense
@@ -428,7 +433,7 @@ export default function VulnerabilitiesPage() {
         </div>
       }
     >
-      <VulnerabilitiesPageContent />
+      <KeyedVulnerabilitiesPageContent />
     </Suspense>
   );
 }

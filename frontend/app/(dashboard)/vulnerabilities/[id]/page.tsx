@@ -47,13 +47,18 @@ const statusConfig: Record<
     icon: <AlertTriangle className="h-4 w-4" />,
     className: "bg-red-500/20 text-red-400 border-red-500/30",
   },
+  acknowledged: {
+    label: "Reconocida",
+    icon: <Clock className="h-4 w-4" />,
+    className: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+  },
   in_progress: {
     label: "En Progreso",
     icon: <Clock className="h-4 w-4" />,
     className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
   },
-  resolved: {
-    label: "Resuelta",
+  fixed: {
+    label: "Corregida",
     icon: <CheckCircle2 className="h-4 w-4" />,
     className: "bg-green-500/20 text-green-400 border-green-500/30",
   },
@@ -62,8 +67,8 @@ const statusConfig: Record<
     icon: <XCircle className="h-4 w-4" />,
     className: "bg-gray-500/20 text-gray-400 border-gray-500/30",
   },
-  accepted: {
-    label: "Aceptada",
+  accepted_risk: {
+    label: "Riesgo aceptado",
     icon: <CheckCircle2 className="h-4 w-4" />,
     className: "bg-blue-500/20 text-blue-400 border-blue-500/30",
   },
@@ -203,10 +208,11 @@ export default function VulnerabilityDetailPage({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="open">Abierta</SelectItem>
+                <SelectItem value="acknowledged">Reconocida</SelectItem>
                 <SelectItem value="in_progress">En Progreso</SelectItem>
-                <SelectItem value="resolved">Resuelta</SelectItem>
+                <SelectItem value="fixed">Corregida</SelectItem>
                 <SelectItem value="false_positive">Falso Positivo</SelectItem>
-                <SelectItem value="accepted">Aceptada</SelectItem>
+                <SelectItem value="accepted_risk">Riesgo aceptado</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -287,7 +293,7 @@ export default function VulnerabilityDetailPage({
                 </CardHeader>
                 <CardContent>
                   <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {vulnerability.remediation || vulnerability.solution || "Sin recomendaciones de remediación disponibles."}
+                    {vulnerability.solution || "Sin recomendaciones de remediación disponibles."}
                   </p>
                 </CardContent>
               </Card>
@@ -335,7 +341,7 @@ export default function VulnerabilityDetailPage({
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {format(
-                            new Date(vulnerability.detected_at),
+                            new Date(vulnerability.first_detected_at),
                             "d 'de' MMMM, yyyy 'a las' HH:mm",
                             { locale: es }
                           )}
@@ -452,7 +458,7 @@ export default function VulnerabilityDetailPage({
                       {vulnerability.asset.hostname || vulnerability.asset.ip_address}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {vulnerability.asset.asset_type}
+                      {vulnerability.asset.ip_address}
                     </p>
                   </div>
                   <Button
@@ -524,7 +530,7 @@ export default function VulnerabilityDetailPage({
               <div className="flex justify-between">
                 <span className="text-muted-foreground text-sm">Detectada</span>
                 <span className="text-sm font-medium">
-                  {format(new Date(vulnerability.detected_at), "d MMM yyyy", {
+                  {format(new Date(vulnerability.first_detected_at), "d MMM yyyy", {
                     locale: es,
                   })}
                 </span>

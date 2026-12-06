@@ -31,14 +31,6 @@ export function useVulnerabilityTrend() {
   });
 }
 
-export function useHealthStatus() {
-  return useQuery({
-    queryKey: ['health'],
-    queryFn: () => api.getHealthStatus(),
-    refetchInterval: 30000, // Refresh every 30 seconds
-  });
-}
-
 /**
  * Hook for fetching top vulnerabilities for dashboard
  * Fetches critical and high severity vulnerabilities, sorted by severity
@@ -47,21 +39,11 @@ export function useTopVulnerabilities(limit: number = 5) {
   return useQuery({
     queryKey: ['dashboard', 'top-vulnerabilities', limit],
     queryFn: async () => {
-      // First try critical
-      const critical = await api.getVulnerabilities({ 
-        severity: 'critical', 
-        status: 'open' 
-      });
-      
-      // Then high
-      const high = await api.getVulnerabilities({ 
-        severity: 'high', 
-        status: 'open' 
-      });
-      
-      // Combine and limit
-      const combined = [...(critical || []), ...(high || [])];
-      return combined.slice(0, limit);
+      const [critical, high] = await Promise.all([
+        api.getVulnerabilities({ severity: 'critical', status: 'open', limit }),
+        api.getVulnerabilities({ severity: 'high', status: 'open', limit }),
+      ]);
+      return [...critical.items, ...high.items].slice(0, limit);
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
