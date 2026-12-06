@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   LogOut,
   Database,
+  Bug,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ const navItems = [
   { href: '/scans', label: 'Escaneos', icon: Radar },
   { href: '/assets', label: 'Assets', icon: Server },
   { href: '/vulnerabilities', label: 'Vulnerabilidades', icon: AlertTriangle },
+  { href: '/cve', label: 'Base de CVEs', icon: Bug },
   { href: '/reports', label: 'Reportes', icon: FileText },
   { href: '/settings', label: 'Configuración', icon: Settings },
 ];

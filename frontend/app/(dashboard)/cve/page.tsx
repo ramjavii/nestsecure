@@ -159,7 +159,7 @@ export default function CVESearchPage() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-3xl font-bold" data-testid="page-title">CVE Database</h1>
+          <h1 className="text-3xl font-bold" data-testid="page-title">Base de datos de CVEs</h1>
           <p className="text-muted-foreground mt-2">
             Busca y explora Common Vulnerabilities and Exposures (CVEs) de la National Vulnerability Database
           </p>

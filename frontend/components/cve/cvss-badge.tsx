@@ -17,31 +17,31 @@ const severityConfig = {
     bg: 'bg-red-500',
     text: 'text-white',
     border: 'border-red-600',
-    label: 'Critical',
+    label: 'Crítica',
   },
   HIGH: {
     bg: 'bg-orange-500',
     text: 'text-white',
     border: 'border-orange-600',
-    label: 'High',
+    label: 'Alta',
   },
   MEDIUM: {
     bg: 'bg-yellow-500',
     text: 'text-black',
     border: 'border-yellow-600',
-    label: 'Medium',
+    label: 'Media',
   },
   LOW: {
     bg: 'bg-blue-500',
     text: 'text-white',
     border: 'border-blue-600',
-    label: 'Low',
+    label: 'Baja',
   },
   NONE: {
     bg: 'bg-gray-400',
     text: 'text-white',
     border: 'border-gray-500',
-    label: 'None',
+    label: 'Ninguna',
   },
 };
 
