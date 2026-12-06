@@ -8,7 +8,7 @@ const nextConfig = {
   
   // TypeScript - ignorar errores de build en desarrollo
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   
   // Imágenes - desoptimizadas para simplicidad
@@ -29,19 +29,25 @@ const nextConfig = {
   // Turbopack config (Next.js 16+ usa Turbopack por defecto)
   turbopack: {},
   
-  // Headers de seguridad y CORS
+  // Cabeceras de seguridad para todas las rutas.
+  // (Sin CORS comodín: el frontend solo expone /api/health a sí mismo.)
   async headers() {
     return [
       {
-        source: '/api/:path*',
+        source: '/:path*',
         headers: [
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
-          { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,DELETE,OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
     ];
+  },
+  
+  // La antigua página /dashboard se unificó en /
+  async redirects() {
+    return [{ source: '/dashboard', destination: '/', permanent: true }];
   },
   
   // Rewrites para proxy al backend (solo en desarrollo)

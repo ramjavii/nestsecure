@@ -1,6 +1,9 @@
 import { useAuthStore } from './stores/auth-store';
 import type {
   LoginCredentials,
+  PortDistribution,
+  CreateUserPayload,
+  UserPreferences,
   LoginResponse,
   User,
   Scan,
@@ -11,7 +14,6 @@ import type {
   UpdateVulnerabilityPayload,
   DashboardStats,
   VulnerabilityTrend,
-  HealthStatus,
   Service,
   ScanResultsResponse,
   ScanHostsResponse,
@@ -45,6 +47,22 @@ function getApiBaseUrl(): string {
 }
 
 const API_BASE_URL = getApiBaseUrl();
+
+/**
+ * The backend returns either FastAPI's {detail} or its own
+ * {error: {message, details: {validation_errors: [...]}}} envelope.
+ */
+export function extractErrorMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  const b = body as {
+    detail?: unknown;
+    error?: { message?: string; details?: { validation_errors?: { field?: string; message?: string }[] } };
+  };
+  if (typeof b.detail === 'string') return b.detail;
+  const first = b.error?.details?.validation_errors?.[0];
+  if (first?.message) return first.field ? `${first.field}: ${first.message}` : first.message;
+  return b.error?.message;
+}
 
 class ApiClient {
   private baseUrl: string;
@@ -109,8 +127,12 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
+      const body = await response.json().catch(() => null);
+      throw new Error(extractErrorMessage(body) || `HTTP ${response.status}`);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
     }
 
     return response.json();
@@ -142,7 +164,7 @@ class ApiClient {
   }
 
   async getRecentScans(): Promise<Scan[]> {
-    return this.request<Scan[]>('/dashboard/recent-scans');
+    return this.request<Scan[]>('/dashboard/recent-scans?limit=5');
   }
 
   async getRecentAssets(): Promise<Asset[]> {
@@ -151,6 +173,14 @@ class ApiClient {
 
   async getVulnerabilityTrend(): Promise<VulnerabilityTrend[]> {
     return this.request<VulnerabilityTrend[]>('/dashboard/vulnerability-trend');
+  }
+
+  async getTopRiskyAssets(limit = 5): Promise<Asset[]> {
+    return this.request<Asset[]>(`/dashboard/top-risky-assets?limit=${limit}`);
+  }
+
+  async getPortsDistribution(limit = 10): Promise<PortDistribution[]> {
+    return this.request<PortDistribution[]>(`/dashboard/ports-distribution?limit=${limit}`);
   }
 
   // Scans
@@ -241,7 +271,7 @@ class ApiClient {
 
   async updateAsset(id: string, payload: Partial<CreateAssetPayload>): Promise<Asset> {
     return this.request<Asset>(`/assets/${id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify(payload),
     });
   }
@@ -273,7 +303,8 @@ class ApiClient {
     sort_order?: 'asc' | 'desc';
     page?: number;
     limit?: number;
-  }): Promise<Vulnerability[]> {
+    asset_id?: string;
+  }): Promise<PaginatedResponse<Vulnerability>> {
     const searchParams = new URLSearchParams();
     if (params?.severity) searchParams.append('severity', params.severity);
     if (params?.status) searchParams.append('status', params.status);
@@ -282,9 +313,10 @@ class ApiClient {
     if (params?.sort_order) searchParams.append('sort_order', params.sort_order);
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.limit) searchParams.append('page_size', params.limit.toString());
+    if (params?.asset_id) searchParams.append('asset_id', params.asset_id);
     
     const query = searchParams.toString();
-    return this.request<Vulnerability[]>(`/vulnerabilities${query ? `?${query}` : ''}`);
+    return this.request<PaginatedResponse<Vulnerability>>(`/vulnerabilities${query ? `?${query}` : ''}`);
   }
 
   async getVulnerability(id: string): Promise<Vulnerability> {
@@ -299,8 +331,36 @@ class ApiClient {
   }
 
   // Users
-  async getUsers(): Promise<User[]> {
-    return this.request<User[]>('/users');
+  async getUsers(params?: {
+    page?: number;
+    page_size?: number;
+    search?: string;
+    role?: string;
+  }): Promise<PaginatedResponse<User>> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.page_size) query.set('page_size', String(params.page_size));
+    if (params?.search) query.set('search', params.search);
+    if (params?.role) query.set('role', params.role);
+    const qs = query.toString();
+    return this.request<PaginatedResponse<User>>(`/users${qs ? `?${qs}` : ''}`);
+  }
+
+  async createUser(payload: CreateUserPayload): Promise<User> {
+    return this.request<User>('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async setUserActive(userId: string, isActive: boolean): Promise<User> {
+    return this.request<User>(`/users/${userId}/activate?is_active=${isActive}`, {
+      method: 'PATCH',
+    });
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    return this.request<void>(`/users/${userId}`, { method: 'DELETE' });
   }
 
   async getUser(userId: string): Promise<User> {
@@ -311,15 +371,31 @@ class ApiClient {
     return this.request<User>('/users/me');
   }
 
-  async updateUser(userId: string, payload: { 
-    full_name?: string; 
-    first_name?: string;
-    last_name?: string;
-    email?: string;
+  async updateUser(userId: string, payload: {
+    full_name?: string;
+    role?: User['role'];
     is_active?: boolean;
   }): Promise<User> {
     return this.request<User>(`/users/${userId}`, {
       method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateMe(payload: { full_name?: string; avatar_url?: string }): Promise<User> {
+    return this.request<User>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getMyPreferences(): Promise<UserPreferences> {
+    return this.request<UserPreferences>('/users/me/preferences');
+  }
+
+  async updateMyPreferences(payload: Partial<UserPreferences>): Promise<UserPreferences> {
+    return this.request<UserPreferences>('/users/me/preferences', {
+      method: 'PUT',
       body: JSON.stringify(payload),
     });
   }
@@ -332,11 +408,6 @@ class ApiClient {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
-  }
-
-  // Health
-  async getHealthStatus(): Promise<HealthStatus> {
-    return this.request<HealthStatus>('/health/services');
   }
 
   // ==========================================================================
@@ -387,7 +458,7 @@ class ApiClient {
    * Get CVE statistics
    */
   async getCVEStats(): Promise<CVEStats> {
-    return this.request<CVEStats>('/cve/stats');
+    return this.request<CVEStats>('/cve/stats/summary');
   }
 
   /**
@@ -532,108 +603,6 @@ class ApiClient {
     details: Record<string, unknown>;
   }> {
     return this.request(`/network/check-ip/${encodeURIComponent(ip)}`);
-  }
-
-  // ===========================================================================
-  // CORRELATION API
-  // ===========================================================================
-
-  /**
-   * Correlate a service with CVEs from NVD
-   */
-  async correlateService(
-    serviceId: string,
-    options?: { autoCreateVuln?: boolean; maxCves?: number }
-  ): Promise<{
-    service_id: string;
-    cpe: string | null;
-    cpe_confidence: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    status: string;
-    cves: string[];
-    error: string | null;
-  }> {
-    return this.request(`/correlation/services/${serviceId}/correlate`, {
-      method: 'POST',
-      body: JSON.stringify({
-        auto_create_vuln: options?.autoCreateVuln ?? true,
-        max_cves: options?.maxCves ?? 10,
-      }),
-    });
-  }
-
-  /**
-   * Correlate all services of a scan with CVEs
-   */
-  async correlateScan(
-    scanId: string,
-    options?: { autoCreate?: boolean; maxCvesPerService?: number }
-  ): Promise<{
-    scan_id: string;
-    services_processed: number;
-    services_with_cpe: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    status: string;
-    services: Array<{
-      service_id: string;
-      cpe: string | null;
-      cves_found: number;
-      status: string;
-    }>;
-  }> {
-    const params = new URLSearchParams();
-    if (options?.autoCreate !== undefined) {
-      params.set('auto_create', String(options.autoCreate));
-    }
-    if (options?.maxCvesPerService) {
-      params.set('max_cves_per_service', String(options.maxCvesPerService));
-    }
-    
-    return this.request(`/correlation/scans/${scanId}/correlate?${params}`, {
-      method: 'POST',
-    });
-  }
-
-  /**
-   * Correlate all services of an asset with CVEs
-   */
-  async correlateAsset(
-    assetId: string,
-    autoCreate: boolean = true
-  ): Promise<{
-    asset_id: string;
-    services_processed: number;
-    cves_found: number;
-    vulnerabilities_created: number;
-    services: Array<{
-      service_id: string;
-      cpe: string | null;
-      cves_found: number;
-    }>;
-  }> {
-    return this.request(
-      `/correlation/assets/${assetId}/correlate?auto_create=${autoCreate}`,
-      { method: 'POST' }
-    );
-  }
-
-  /**
-   * Get CPE information for a service
-   */
-  async getServiceCPE(serviceId: string): Promise<{
-    service_id: string;
-    port: number;
-    protocol: string;
-    service_name: string | null;
-    product: string | null;
-    version: string | null;
-    cpe: string | null;
-    cpe_source: string;
-    confidence: number;
-  }> {
-    return this.request(`/correlation/cpe/${serviceId}`);
   }
 
   // ==========================================================================

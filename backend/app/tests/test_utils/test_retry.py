@@ -15,7 +15,6 @@ Prueba:
 import pytest
 import asyncio
 import time
-from unittest.mock import MagicMock, AsyncMock
 
 from app.utils.retry import (
     retry,
@@ -157,7 +156,6 @@ class TestBackoffExponential:
                 raise ValueError("fail")
             return "ok"
         
-        start = time.time()
         fails_thrice()
         
         # Verificar que los delays aumentan

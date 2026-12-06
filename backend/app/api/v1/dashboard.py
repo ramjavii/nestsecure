@@ -22,8 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentActiveUser
 from app.db.session import get_db
 from app.models.asset import Asset, AssetCriticality, AssetStatus
+from app.models.scan import Scan
 from app.models.service import Service, ServiceState
+from app.models.vulnerability import Vulnerability
 from app.schemas.asset import AssetRead
+from app.schemas.scan import ScanRead
 
 router = APIRouter()
 
@@ -60,7 +63,7 @@ async def get_dashboard_stats(
         func.count(case((Asset.status == AssetStatus.ACTIVE.value, 1))).label("active"),
         func.count(case((Asset.status == AssetStatus.INACTIVE.value, 1))).label("inactive"),
         func.count(case((Asset.status == AssetStatus.MAINTENANCE.value, 1))).label("maintenance"),
-        func.count(case((Asset.is_reachable == True, 1))).label("reachable"),
+        func.count(case((Asset.is_reachable.is_(True), 1))).label("reachable"),
         func.avg(Asset.risk_score).label("avg_risk_score"),
     ).where(Asset.organization_id == org_id)
     
@@ -84,7 +87,7 @@ async def get_dashboard_stats(
         func.count(case((Service.state == ServiceState.OPEN.value, 1))).label("open"),
         func.count(case((Service.state == ServiceState.CLOSED.value, 1))).label("closed"),
         func.count(case((Service.state == ServiceState.FILTERED.value, 1))).label("filtered"),
-        func.count(case((Service.ssl_enabled == True, 1))).label("with_ssl"),
+        func.count(case((Service.ssl_enabled.is_(True), 1))).label("with_ssl"),
     ).join(Asset).where(Asset.organization_id == org_id)
     
     services_result = await db.execute(services_query)
@@ -111,15 +114,30 @@ async def get_dashboard_stats(
             seen_names.add(v.name)
             unique_vulns.append(v)
     
-    # Contar por severidad
+    # Contar por severidad solo las no resueltas
+    resolved_statuses = {"fixed", "false_positive", "accepted_risk"}
     vuln_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
+    open_count = 0
+    fixed_count = 0
     for v in unique_vulns:
+        if v.status in resolved_statuses:
+            if v.status == "fixed":
+                fixed_count += 1
+            continue
+        open_count += 1
         sev = v.severity.lower() if v.severity else "info"
-        if sev in vuln_counts:
-            vuln_counts[sev] += 1
-        else:
-            vuln_counts["info"] += 1
-    
+        vuln_counts[sev if sev in vuln_counts else "info"] += 1
+
+    # -------------------------------------------------------------------------
+    # Scans
+    # -------------------------------------------------------------------------
+    scan_status_result = await db.execute(
+        select(Scan.status, func.count(Scan.id))
+        .where(Scan.organization_id == org_id)
+        .group_by(Scan.status)
+    )
+    scan_counts = {status_: count for status_, count in scan_status_result.all()}
+
     # -------------------------------------------------------------------------
     # Recent Activity (últimos 7 días)
     # -------------------------------------------------------------------------
@@ -169,8 +187,19 @@ async def get_dashboard_stats(
             "high": vuln_counts["high"],
             "medium": vuln_counts["medium"],
             "low": vuln_counts["low"],
-            "total": len(unique_vulns),
+            "info": vuln_counts["info"],
+            "total": open_count,
+            "open": open_count,
+            "fixed": fixed_count,
         },
+        "scans": {
+            "total": sum(scan_counts.values()),
+            "running": scan_counts.get("running", 0),
+            "queued": scan_counts.get("queued", 0) + scan_counts.get("pending", 0),
+            "completed": scan_counts.get("completed", 0),
+            "failed": scan_counts.get("failed", 0),
+        },
+        "risk_score": round(float(assets_row.avg_risk_score or 0), 1),
         "risk": {
             "average_score": round(float(assets_row.avg_risk_score or 0), 2),
             "assets_at_risk": criticality_counts.get(AssetCriticality.CRITICAL.value, 0) +
@@ -359,41 +388,70 @@ async def get_asset_timeline(
 @router.get(
     "/vulnerability-trend",
     summary="Tendencia de vulnerabilidades",
-    description="Obtiene la tendencia de vulnerabilidades por severidad",
+    description="Vulnerabilidades abiertas por severidad para cada día del periodo",
 )
 async def get_vulnerability_trend(
     db: Annotated[AsyncSession, Depends(get_db)],
     current_user: CurrentActiveUser,
-) -> dict[str, Any]:
+    days: int = Query(default=30, ge=1, le=365, description="Días hacia atrás"),
+) -> list[dict[str, Any]]:
     """
-    Tendencia de vulnerabilidades por severidad.
-    
-    Muestra el total actual y el cambio respecto a la semana anterior.
+    Serie diaria de vulnerabilidades abiertas por severidad.
+
+    Una vulnerabilidad cuenta en un día si se detectó antes del final de ese
+    día y no estaba resuelta todavía (resolved_at nulo o posterior).
     """
-    org_id = current_user.organization_id
-    
-    # Totales actuales
-    current_query = select(
-        func.sum(Asset.vuln_critical_count).label("critical"),
-        func.sum(Asset.vuln_high_count).label("high"),
-        func.sum(Asset.vuln_medium_count).label("medium"),
-        func.sum(Asset.vuln_low_count).label("low"),
-    ).where(Asset.organization_id == org_id)
-    
-    current_result = await db.execute(current_query)
-    current = current_result.one()
-    
-    return {
-        "current": {
-            "critical": int(current.critical or 0),
-            "high": int(current.high or 0),
-            "medium": int(current.medium or 0),
-            "low": int(current.low or 0),
-        },
-        "severity_distribution": [
-            {"severity": "critical", "count": int(current.critical or 0), "color": "#dc2626"},
-            {"severity": "high", "count": int(current.high or 0), "color": "#ea580c"},
-            {"severity": "medium", "count": int(current.medium or 0), "color": "#ca8a04"},
-            {"severity": "low", "count": int(current.low or 0), "color": "#16a34a"},
-        ],
-    }
+    now = datetime.now(timezone.utc)
+    start = (now - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    result = await db.execute(
+        select(
+            Vulnerability.severity,
+            Vulnerability.first_detected_at,
+            Vulnerability.resolved_at,
+        ).where(Vulnerability.organization_id == current_user.organization_id)
+    )
+    rows = result.all()
+
+    def _aware(dt: datetime | None) -> datetime | None:
+        if dt is None:
+            return None
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+    series: list[dict[str, Any]] = []
+    for i in range(days):
+        day_start = start + timedelta(days=i)
+        day_end = day_start + timedelta(days=1)
+        point = {"date": day_start.date().isoformat(), "critical": 0, "high": 0,
+                 "medium": 0, "low": 0, "info": 0}
+        for severity, detected, resolved in rows:
+            detected, resolved = _aware(detected), _aware(resolved)
+            if detected is None or detected >= day_end:
+                continue
+            if resolved is not None and resolved < day_end:
+                continue
+            if severity in point:
+                point[severity] += 1
+        series.append(point)
+    return series
+
+
+@router.get(
+    "/recent-scans",
+    response_model=list[ScanRead],
+    summary="Scans recientes",
+    description="Últimos scans de la organización",
+)
+async def get_recent_scans(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentActiveUser,
+    limit: int = Query(default=5, ge=1, le=50),
+) -> list[ScanRead]:
+    """Devuelve los scans más recientes, el más nuevo primero."""
+    result = await db.execute(
+        select(Scan)
+        .where(Scan.organization_id == current_user.organization_id)
+        .order_by(Scan.created_at.desc())
+        .limit(limit)
+    )
+    return [ScanRead.model_validate(s) for s in result.scalars().all()]

@@ -41,6 +41,7 @@ import { useAsset, useAssetServices, useAssetVulnerabilities, useAssetScans, use
 import { useToast } from '@/hooks/use-toast';
 import { NucleiScanButton } from '@/components/nuclei/nuclei-scan-button';
 import { ZapScanButton } from '@/components/zap/zap-scan-button';
+import { AssetTimeline } from '@/components/assets/asset-timeline';
 import type { Asset, Service, Vulnerability, Scan } from '@/types';
 
 interface AssetDetailPageProps {
@@ -61,7 +62,9 @@ const emptyAsset: Asset = {
   is_reachable: false,
   tags: [],
   description: undefined,
-  last_seen_at: null,
+  first_seen: null,
+  last_seen: null,
+  last_scanned: null,
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
 };
@@ -109,6 +112,23 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
             <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (!asset) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" onClick={() => router.push('/assets')}>
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Volver a assets
+        </Button>
+        <h1 className="sr-only">Asset no encontrado</h1>
+        <EmptyState
+          icon={Server}
+          title="Asset no encontrado"
+          description="El asset no existe o no pertenece a tu organización."
+        />
       </div>
     );
   }
@@ -217,8 +237,8 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
         <StatCard
           title="Último escaneo"
           value={
-            displayAsset.last_seen_at
-              ? formatDistanceToNow(new Date(displayAsset.last_seen_at), { locale: es })
+            displayAsset.last_scanned
+              ? formatDistanceToNow(new Date(displayAsset.last_scanned), { addSuffix: true, locale: es })
               : '-'
           }
           icon={Radar}
@@ -277,7 +297,7 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
           <TabsTrigger value="services">Servicios</TabsTrigger>
           <TabsTrigger value="vulnerabilities">Vulnerabilidades</TabsTrigger>
           <TabsTrigger value="scans">Historial de Scans</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          <TabsTrigger value="timeline">Cronología</TabsTrigger>
         </TabsList>
 
         {/* Services Tab */}
@@ -500,18 +520,20 @@ export default function AssetDetailPage({ params }: AssetDetailPageProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5" />
-                Timeline
+                Cronología
               </CardTitle>
               <CardDescription>
-                Historial de cambios y eventos
+                Escaneos y hallazgos de este asset, del más reciente al más antiguo
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <EmptyState
-                icon={Activity}
-                title="Sin eventos"
-                description="El timeline de eventos para este asset estará disponible próximamente."
-              />
+              {asset && (
+                <AssetTimeline
+                  asset={asset}
+                  scans={displayScans}
+                  vulnerabilities={displayVulns}
+                />
+              )}
             </CardContent>
           </Card>
         </TabsContent>

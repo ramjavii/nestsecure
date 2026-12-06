@@ -189,6 +189,14 @@ def is_valid_port_range(port_range: str) -> bool:
     )
 
 
+def is_valid_port_spec(spec: str) -> bool:
+    """
+    Valida una lista de puertos/rangos separada por comas (ej: "22,80,443,8000-8100").
+    """
+    parts = [p.strip() for p in spec.split(",")]
+    return bool(parts) and all(p and is_valid_port_range(p) for p in parts)
+
+
 def expand_cidr(cidr: str, max_hosts: int = 256) -> List[str]:
     """
     Expande un rango CIDR a lista de IPs.

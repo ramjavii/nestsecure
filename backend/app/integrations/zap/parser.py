@@ -11,7 +11,6 @@ Mapea alertas ZAP a:
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Dict, List, Optional
 from uuid import UUID
 
@@ -279,7 +278,7 @@ class ZapAlertParser:
                 return 443
             if parsed.scheme == "http":
                 return 80
-        except:
+        except Exception:
             pass
         return None
     

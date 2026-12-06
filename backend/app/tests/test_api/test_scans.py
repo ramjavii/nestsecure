@@ -9,9 +9,8 @@ de la dependencia de base de datos.
 """
 
 import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock, patch
 
-from app.models.scan import Scan, ScanStatus, ScanType
 
 
 # =============================================================================

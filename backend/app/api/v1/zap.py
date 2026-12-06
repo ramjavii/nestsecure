@@ -20,12 +20,12 @@ Endpoints:
 
 from datetime import datetime, timezone
 from typing import Optional, List
-from uuid import UUID
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from celery.result import AsyncResult
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user
 from app.models.user import User
 from app.utils.logger import get_logger
 from app.schemas.zap import (
@@ -62,6 +62,9 @@ from app.workers.zap_worker import (
 
 logger = get_logger(__name__)
 
+# Las tareas ZAP usan su propio event loop (run_async); llamarlas directamente
+# desde un endpoint async falla con 'Cannot run the event loop while another
+# loop is running'. Se ejecutan en un hilo aparte.
 router = APIRouter()
 
 
@@ -103,8 +106,21 @@ def _parse_progress(meta: dict) -> Optional[ZapScanProgress]:
 
 def _parse_alert_response(alert: dict) -> ZapAlertResponse:
     """Convertir alerta a response schema."""
-    risk_value = alert.get("risk", "informational").lower()
-    confidence_value = alert.get("confidence", "low").lower()
+    # ZAP devuelve el riesgo como texto ("High") o como código numérico (0-3)
+    risk_codes = {0: "informational", 1: "low", 2: "medium", 3: "high"}
+    confidence_codes = {0: "false_positive", 1: "low", 2: "medium", 3: "high", 4: "confirmed"}
+
+    raw_risk = alert.get("risk", alert.get("riskcode", "informational"))
+    if isinstance(raw_risk, int) or (isinstance(raw_risk, str) and raw_risk.isdigit()):
+        risk_value = risk_codes.get(int(raw_risk), "informational")
+    else:
+        risk_value = str(raw_risk).lower()
+
+    raw_confidence = alert.get("confidence", "low")
+    if isinstance(raw_confidence, int) or (isinstance(raw_confidence, str) and raw_confidence.isdigit()):
+        confidence_value = confidence_codes.get(int(raw_confidence), "low")
+    else:
+        confidence_value = str(raw_confidence).lower().replace(" ", "_")
     
     # Mapear risk string a enum
     risk_mapping = {
@@ -487,7 +503,7 @@ async def list_scan_profiles(
     current_user: User = Depends(get_current_user),
 ):
     """Listar perfiles de escaneo disponibles."""
-    result = zap_get_scan_policies()
+    result = await run_in_threadpool(zap_get_scan_policies)
     policies = result.get("policies", [])
     
     profiles = [
@@ -520,7 +536,7 @@ async def get_zap_version(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener versión y estado de ZAP."""
-    result = zap_get_version()
+    result = await run_in_threadpool(zap_get_version)
     
     return ZapVersionResponse(
         version=result.get("version", "unknown"),
@@ -548,7 +564,8 @@ async def get_current_alerts(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener alertas de la sesión actual de ZAP."""
-    result = zap_get_alerts(
+    result = await run_in_threadpool(
+        zap_get_alerts,
         base_url=base_url,
         risk_id=risk,
         start=start,
@@ -570,7 +587,7 @@ async def get_alerts_summary(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener resumen de alertas."""
-    result = zap_get_alerts(base_url=base_url)
+    result = await run_in_threadpool(zap_get_alerts, base_url=base_url)
     summary = result.get("summary", {})
     
     # El summary de ZAP viene en formato diferente
@@ -602,7 +619,7 @@ async def clear_zap_session(
     current_user: User = Depends(get_current_user),
 ):
     """Limpiar sesión de ZAP."""
-    result = zap_clear_session()
+    result = await run_in_threadpool(zap_clear_session)
     
     if not result.get("success"):
         raise HTTPException(

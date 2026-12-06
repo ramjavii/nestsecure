@@ -7,13 +7,24 @@ import { SeverityPieChart } from '@/components/dashboard/severity-pie-chart';
 import { RecentScansTable } from '@/components/dashboard/recent-scans-table';
 import { TopVulnsTable } from '@/components/dashboard/top-vulns-table';
 import { PageHeader } from '@/components/shared/page-header';
-import { useDashboardStats, useRecentScans, useVulnerabilityTrend, useTopVulnerabilities } from '@/hooks/use-dashboard';
+import { TopRiskyAssets } from '@/components/dashboard/top-risky-assets';
+import { PortsDistributionChart } from '@/components/dashboard/ports-distribution-chart';
+import {
+  useDashboardStats,
+  useRecentScans,
+  useVulnerabilityTrend,
+  useTopVulnerabilities,
+  useTopRiskyAssets,
+  usePortsDistribution,
+} from '@/hooks/use-dashboard';
 
 export default function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useDashboardStats();
   const { data: recentScans, isLoading: scansLoading } = useRecentScans();
   const { data: vulnTrend, isLoading: trendLoading } = useVulnerabilityTrend();
   const { data: topVulns, isLoading: vulnsLoading } = useTopVulnerabilities(5);
+  const { data: riskyAssets, isLoading: riskyLoading } = useTopRiskyAssets(5);
+  const { data: ports, isLoading: portsLoading } = usePortsDistribution(10);
 
   // Default empty stats when no data from API
   const emptyStats = {
@@ -90,7 +101,13 @@ export default function DashboardPage() {
           isLoading={trendLoading}
         />
         <SeverityPieChart
-          data={displayStats.vulnerabilities}
+          data={{
+            critical: displayStats.vulnerabilities?.critical || 0,
+            high: displayStats.vulnerabilities?.high || 0,
+            medium: displayStats.vulnerabilities?.medium || 0,
+            low: displayStats.vulnerabilities?.low || 0,
+            info: displayStats.vulnerabilities?.info || 0,
+          }}
           isLoading={statsLoading}
         />
       </div>
@@ -99,6 +116,12 @@ export default function DashboardPage() {
       <div className="grid gap-6 xl:grid-cols-2">
         <RecentScansTable scans={recentScans} isLoading={scansLoading} />
         <TopVulnsTable vulnerabilities={topVulns} isLoading={vulnsLoading} />
+      </div>
+
+      {/* Exposure Row */}
+      <div className="grid gap-6 xl:grid-cols-2">
+        <TopRiskyAssets assets={riskyAssets} isLoading={riskyLoading} />
+        <PortsDistributionChart data={ports} isLoading={portsLoading} />
       </div>
     </div>
   );

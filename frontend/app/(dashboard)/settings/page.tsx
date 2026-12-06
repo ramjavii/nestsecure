@@ -33,7 +33,9 @@ import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PageHeader } from "@/components/shared/page-header";
 import { useToast } from "@/hooks/use-toast";
-import { useSettings } from "@/hooks/use-settings";
+import { useSettings, usePreferences } from "@/hooks/use-settings";
+import { Badge } from "@/components/ui/badge";
+import type { AppearancePreferences } from "@/types";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -48,7 +50,7 @@ export default function SettingsPage() {
   
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [isSavingOther, setIsSavingOther] = useState(false);
+  const { preferences, savePreferencesAsync, isSavingPreferences } = usePreferences();
 
   // Derive first_name and last_name from full_name if not present
   const nameParts = user?.full_name?.split(' ') || [];
@@ -92,22 +94,30 @@ export default function SettingsPage() {
     weekly_report: true,
   });
 
-  // Security settings
+  // Security settings (two-factor is not implemented on the backend yet)
   const [security, setSecurity] = useState({
-    two_factor: false,
     session_timeout: "30",
     ip_whitelist: "",
   });
 
   // Appearance settings
-  const [appearance, setAppearance] = useState({
+  const [appearance, setAppearance] = useState<AppearancePreferences>({
     theme: "dark",
     language: "es",
     timezone: "America/Mexico_City",
     date_format: "DD/MM/YYYY",
   });
 
-  const isSaving = isUpdating || isChanging || isSavingOther;
+  // Load saved preferences once they arrive
+  useEffect(() => {
+    if (preferences) {
+      setNotifications(preferences.notifications);
+      setSecurity(preferences.security);
+      setAppearance(preferences.appearance);
+    }
+  }, [preferences]);
+
+  const isSaving = isUpdating || isChanging || isSavingPreferences;
 
   const handleSaveProfile = async () => {
     try {
@@ -115,7 +125,6 @@ export default function SettingsPage() {
       const fullName = `${profileForm.first_name} ${profileForm.last_name}`.trim();
       await updateProfileAsync({
         full_name: fullName,
-        email: profileForm.email,
       });
     } catch (error) {
       // Error handled by the hook
@@ -158,33 +167,39 @@ export default function SettingsPage() {
   };
 
   const handleSaveNotifications = async () => {
-    setIsSavingOther(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSavingOther(false);
-    toast({
-      title: "Notificaciones actualizadas",
-      description: "Tus preferencias de notificación han sido guardadas.",
-    });
+    try {
+      await savePreferencesAsync({ notifications });
+      toast({
+        title: "Notificaciones actualizadas",
+        description: "Tus preferencias de notificación han sido guardadas.",
+      });
+    } catch {
+      // Error toast handled by the hook
+    }
   };
 
   const handleSaveSecurity = async () => {
-    setIsSavingOther(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSavingOther(false);
-    toast({
-      title: "Configuración de seguridad actualizada",
-      description: "Los cambios de seguridad han sido aplicados.",
-    });
+    try {
+      await savePreferencesAsync({ security });
+      toast({
+        title: "Configuración de seguridad actualizada",
+        description: "Los cambios de seguridad han sido aplicados.",
+      });
+    } catch {
+      // Error toast handled by the hook
+    }
   };
 
   const handleSaveAppearance = async () => {
-    setIsSavingOther(true);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSavingOther(false);
-    toast({
-      title: "Preferencias guardadas",
-      description: "Tus preferencias de visualización han sido actualizadas.",
-    });
+    try {
+      await savePreferencesAsync({ appearance });
+      toast({
+        title: "Preferencias guardadas",
+        description: "Tus preferencias de visualización han sido actualizadas.",
+      });
+    } catch {
+      // Error toast handled by the hook
+    }
   };
 
   return (
@@ -283,11 +298,13 @@ export default function SettingsPage() {
                     id="email"
                     type="email"
                     value={profileForm.email}
-                    onChange={(e) =>
-                      setProfileForm({ ...profileForm, email: e.target.value })
-                    }
+                    disabled
+                    readOnly
                     className="bg-secondary border-border"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Para cambiar tu correo, contacta a un administrador.
+                  </p>
                 </div>
               </div>
 
@@ -428,12 +445,7 @@ export default function SettingsPage() {
                     Añade una capa adicional de seguridad a tu cuenta
                   </p>
                 </div>
-                <Switch
-                  checked={security.two_factor}
-                  onCheckedChange={(checked) =>
-                    setSecurity({ ...security, two_factor: checked })
-                  }
-                />
+                <Badge variant="outline">Próximamente</Badge>
               </div>
 
               <Separator />
@@ -650,7 +662,7 @@ export default function SettingsPage() {
                   <Select
                     value={appearance.theme}
                     onValueChange={(value) =>
-                      setAppearance({ ...appearance, theme: value })
+                      setAppearance({ ...appearance, theme: value as AppearancePreferences['theme'] })
                     }
                   >
                     <SelectTrigger className="bg-secondary border-border">
@@ -672,7 +684,7 @@ export default function SettingsPage() {
                   <Select
                     value={appearance.language}
                     onValueChange={(value) =>
-                      setAppearance({ ...appearance, language: value })
+                      setAppearance({ ...appearance, language: value as AppearancePreferences['language'] })
                     }
                   >
                     <SelectTrigger className="bg-secondary border-border">
@@ -681,7 +693,6 @@ export default function SettingsPage() {
                     <SelectContent>
                       <SelectItem value="es">Español</SelectItem>
                       <SelectItem value="en">English</SelectItem>
-                      <SelectItem value="pt">Português</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

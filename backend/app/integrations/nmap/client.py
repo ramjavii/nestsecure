@@ -21,19 +21,16 @@ import os
 import tempfile
 import logging
 from datetime import datetime
-from pathlib import Path
-from typing import Optional, List, Dict, Any, Union, Callable
+from typing import Optional, List, Callable
 
 from .models import NmapScanResult, NmapHost, HostState
 from .profiles import (
     NmapProfile,
-    SCAN_PROFILES,
     DEFAULT_PROFILE,
     get_profile,
 )
 from .parser import NmapParser
 from .exceptions import (
-    NmapError,
     NmapNotFoundError,
     NmapTimeoutError,
     NmapPermissionError,
@@ -140,7 +137,7 @@ class NmapScanner:
             try:
                 import ctypes
                 return ctypes.windll.shell32.IsUserAnAdmin() != 0
-            except:
+            except Exception:
                 return False
         else:  # Unix/Linux/macOS
             return os.geteuid() == 0
@@ -412,7 +409,7 @@ class NmapScanner:
             if os.path.exists(xml_output):
                 try:
                     os.remove(xml_output)
-                except:
+                except Exception:
                     pass
     
     def _generate_mock_result(
@@ -566,7 +563,7 @@ def check_nmap_installed() -> bool:
         True si Nmap está disponible
     """
     try:
-        scanner = NmapScanner()
+        NmapScanner()
         return True
     except NmapNotFoundError:
         return False

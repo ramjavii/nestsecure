@@ -7,7 +7,7 @@ import pytest
 from httpx import AsyncClient
 from uuid import uuid4
 
-from app.models.asset import Asset, AssetStatus
+from app.models.asset import Asset
 from app.models.service import Service
 
 

@@ -27,8 +27,10 @@ from app.config import get_settings
 from app.db.session import SessionLocal
 from app.models.asset import Asset, AssetStatus
 from app.models.scan import Scan, ScanStatus, ScanType
-from app.models.service import Service, ServiceProtocol, ServiceState
+from app.models.service import Service, ServiceState
 from app.models.vulnerability import Vulnerability, VulnerabilitySeverity
+from app.services.asset_risk import refresh_scan_assets_sync
+from app.utils.helpers import is_valid_port_spec
 from app.utils.network_utils import is_private_ip, is_private_network
 
 logger = logging.getLogger(__name__)
@@ -76,6 +78,8 @@ def update_scan_status_in_db(
             
             if status == "completed":
                 scan.completed_at = now
+                scan.progress = 100
+                scan.current_phase = "Completado"
                 # Calcular duración si hay started_at
                 if scan.started_at:
                     duration = (now - scan.started_at).total_seconds()
@@ -83,6 +87,8 @@ def update_scan_status_in_db(
             
             if status == "running" and not scan.started_at:
                 scan.started_at = now
+                scan.progress = max(scan.progress or 0, 5)
+                scan.current_phase = "Ejecutando Nmap"
             
             if results:
                 scan.results = results
@@ -90,6 +96,17 @@ def update_scan_status_in_db(
                 # Actualizar contadores del scan
                 services_found = results.get("services_found", 0) or len(results.get("services", []))
                 hosts_found = results.get("hosts_found", 0)
+                if not hosts_found:
+                    # quick/full/vuln devuelven servicios + host_info, no hosts_found
+                    hosts = {
+                        svc.get("ip") or svc.get("host") or svc.get("ip_address")
+                        for svc in results.get("services", [])
+                    }
+                    hosts.discard(None)
+                    if hosts:
+                        hosts_found = len(hosts)
+                    elif results.get("host_info") or results.get("services"):
+                        hosts_found = 1
                 vulns_found = results.get("vulnerabilities_found", 0) or len(results.get("vulnerabilities", []))
                 
                 if services_found > 0:
@@ -117,6 +134,12 @@ def update_scan_status_in_db(
             
             if error_message:
                 scan.error_message = error_message
+            
+            if status == "completed" and scan.organization_id:
+                try:
+                    refresh_scan_assets_sync(db, scan)
+                except Exception as e:
+                    logger.warning(f"Could not refresh asset risk for scan {scan_id}: {e}")
             
             db.commit()
             logger.info(f"Scan {scan_id} status updated to '{status}'")
@@ -678,6 +701,9 @@ def discovery_scan(
                 update_scan_status_in_db(scan_id, ScanStatus.FAILED.value, error_message=error_msg)
             return result
     
+    if scan_id:
+        update_scan_status_in_db(scan_id, ScanStatus.RUNNING.value)
+
     try:
         # Ejecutar Nmap discovery
         xml_output = run_nmap(["-sn", target])
@@ -1503,6 +1529,7 @@ def quick_scan(
     target: str,
     organization_id: str,
     scan_id: Optional[str] = None,
+    ports: Optional[str] = None,
 ) -> dict[str, Any]:
     """
     Escaneo rápido de Nmap - Top 100 puertos.
@@ -1515,11 +1542,13 @@ def quick_scan(
         target: IP o hostname a escanear
         organization_id: ID de la organización
         scan_id: ID del scan en DB (opcional)
+        ports: Rango de puertos (ej. '22,80,443' o '1-1024'). Si se omite,
+            escanea los 100 puertos más comunes (-F).
     
     Returns:
         dict con resultados del escaneo
     """
-    logger.info(f"Quick scan iniciado - target={target}")
+    logger.info(f"Quick scan iniciado - target={target} ports={ports or 'top100'}")
     
     result = {
         "scan_type": "quick",
@@ -1540,9 +1569,20 @@ def quick_scan(
                 update_scan_status_in_db(scan_id, ScanStatus.FAILED.value, error_message=error_msg)
             return result
     
+    if scan_id:
+        update_scan_status_in_db(scan_id, ScanStatus.RUNNING.value)
+
     try:
         # Ejecutar nmap con perfil rápido
-        xml_output = run_nmap(["-sV", "-F", "--version-light", target], timeout=240)
+        if ports:
+            if not is_valid_port_spec(ports):
+                raise ValueError(f"Rango de puertos inválido: {ports}")
+            port_args = ["-p", ports]
+            timeout = 1800
+        else:
+            port_args = ["-F"]
+            timeout = 240
+        xml_output = run_nmap(["-sV", *port_args, "--version-light", target], timeout=timeout)
         
         # Parsear resultados
         scan_data = parse_port_scan_xml(xml_output)
@@ -1630,6 +1670,9 @@ def full_scan(
                 update_scan_status_in_db(scan_id, ScanStatus.FAILED.value, error_message=error_msg)
             return result
     
+    if scan_id:
+        update_scan_status_in_db(scan_id, ScanStatus.RUNNING.value)
+
     try:
         # Ejecutar nmap con perfil completo
         xml_output = run_nmap([
@@ -1726,6 +1769,9 @@ def vulnerability_scan(
                 update_scan_status_in_db(scan_id, ScanStatus.FAILED.value, error_message=error_msg)
             return result
     
+    if scan_id:
+        update_scan_status_in_db(scan_id, ScanStatus.RUNNING.value)
+
     try:
         # Ejecutar nmap con scripts de vulnerabilidades (incluyendo vulners)
         xml_output = run_nmap([

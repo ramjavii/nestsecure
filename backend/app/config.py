@@ -9,12 +9,8 @@ from functools import lru_cache
 from typing import Any, List, Optional, Union
 
 from pydantic import (
-    AnyHttpUrl,
     EmailStr,
-    PostgresDsn,
-    RedisDsn,
     field_validator,
-    model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

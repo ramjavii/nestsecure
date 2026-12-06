@@ -8,14 +8,12 @@ Un servicio representa un puerto abierto con un servicio en ejecución
 detectado durante el escaneo de red.
 """
 
-from datetime import datetime, timezone
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 from uuid import uuid4
 
 from sqlalchemy import (
     Boolean,
-    DateTime,
     ForeignKey,
     Integer,
     String,

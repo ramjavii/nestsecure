@@ -22,7 +22,7 @@ from app.config import get_settings
 from app.db.session import get_sync_db
 from app.models.asset import Asset
 from app.models.cve_cache import CVECache
-from app.models.scan import Scan, ScanStatus
+from app.models.scan import Scan
 from app.models.service import Service
 from app.models.vulnerability import (
     Vulnerability,
@@ -32,7 +32,6 @@ from app.models.vulnerability import (
 from app.utils.cpe_utils import (
     build_cpe_from_service_info,
     get_cpe_confidence,
-    parse_cpe,
 )
 
 
@@ -553,10 +552,26 @@ def _create_vulnerability(
     
     # Obtener scan_id si no se proporcionó
     if not scan_id:
-        # Intentar obtener del asset (primer scan asociado)
-        if hasattr(asset, 'scans') and asset.scans:
-            scan_id = str(asset.scans[0].id)
-        else:
+        # Usar el scan más reciente que detectó algo en este asset,
+        # o el último scan de la organización que lo tenga como target
+        scan_id = db.execute(
+            select(Vulnerability.scan_id)
+            .where(Vulnerability.asset_id == asset.id)
+            .order_by(Vulnerability.created_at.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if not scan_id:
+            recent_scans = db.execute(
+                select(Scan)
+                .where(Scan.organization_id == asset.organization_id)
+                .order_by(Scan.created_at.desc())
+                .limit(50)
+            ).scalars().all()
+            scan_id = next(
+                (str(s.id) for s in recent_scans if str(asset.ip_address) in (s.targets or [])),
+                None,
+            )
+        if not scan_id:
             logger.warning(f"No scan_id available for vulnerability {cve_id}")
             return None
     
@@ -584,10 +599,13 @@ def _create_vulnerability(
             cvss_vector=cve_data.get("cvss_v3_vector"),
             cwe_id=cve_data.get("cwe_id"),
             references=cve_data.get("references", []),
-            detected_at=datetime.now(timezone.utc),
+            first_detected_at=datetime.now(timezone.utc),
+            last_detected_at=datetime.now(timezone.utc),
         )
         
         db.add(vuln)
+        from app.services.asset_risk import refresh_asset_risk_sync
+        refresh_asset_risk_sync(db, [service.asset_id])
         db.commit()
         
         logger.info(f"✅ Created vulnerability: {cve_id} for service {service.id}")

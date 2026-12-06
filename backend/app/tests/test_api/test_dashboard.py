@@ -5,7 +5,6 @@ Pruebas de estadísticas y visualizaciones del dashboard.
 """
 import pytest
 from httpx import AsyncClient
-from datetime import datetime, timedelta
 
 from app.models.asset import Asset, AssetStatus, AssetCriticality
 from app.models.service import Service

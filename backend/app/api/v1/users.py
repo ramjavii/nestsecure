@@ -32,6 +32,9 @@ from app.schemas.user import (
     UserCreate,
     UserRead,
     UserReadWithOrg,
+    UserPreferences,
+    UserPreferencesUpdate,
+    UserSelfUpdate,
     UserUpdate,
     UserUpdatePassword,
 )
@@ -222,6 +225,58 @@ async def get_my_profile(
     return UserReadWithOrg.model_validate(current_user)
 
 
+@router.patch(
+    "/me",
+    response_model=UserReadWithOrg,
+    summary="Actualizar mi perfil",
+    description="Permite a cualquier usuario actualizar su nombre y avatar",
+)
+async def update_my_profile(
+    user_in: UserSelfUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentActiveUser,
+) -> UserReadWithOrg:
+    """Actualiza el perfil propio (sin cambiar rol ni estado)."""
+    for field, value in user_in.model_dump(exclude_unset=True).items():
+        setattr(current_user, field, value)
+    db.add(current_user)
+    await db.commit()
+    user = await get_user_or_404(db, current_user.id, None)
+    return UserReadWithOrg.model_validate(user)
+
+
+@router.get(
+    "/me/preferences",
+    response_model=UserPreferences,
+    summary="Obtener mis preferencias",
+)
+async def get_my_preferences(current_user: CurrentActiveUser) -> UserPreferences:
+    """Preferencias guardadas del usuario, con valores por defecto."""
+    return UserPreferences.model_validate(current_user.preferences or {})
+
+
+@router.put(
+    "/me/preferences",
+    response_model=UserPreferences,
+    summary="Guardar mis preferencias",
+    description="Reemplaza las secciones enviadas (notifications, security, appearance)",
+)
+async def update_my_preferences(
+    prefs_in: UserPreferencesUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: CurrentActiveUser,
+) -> UserPreferences:
+    """Guarda las preferencias del usuario en users.preferences."""
+    current = UserPreferences.model_validate(current_user.preferences or {}).model_dump()
+    current.update(prefs_in.model_dump(exclude_none=True))
+    merged = UserPreferences.model_validate(current)
+    # Reasignar el dict completo para que SQLAlchemy detecte el cambio en JSONB
+    current_user.preferences = merged.model_dump()
+    db.add(current_user)
+    await db.commit()
+    return merged
+
+
 @router.get(
     "/{user_id}",
     response_model=UserReadWithOrg,
@@ -268,6 +323,14 @@ async def update_user(
     
     # Aplicar actualizaciones
     update_data = user_in.model_dump(exclude_unset=True)
+    if user.id == current_user.id and (
+        ("role" in update_data and update_data["role"] != user.role)
+        or update_data.get("is_active") is False
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes cambiar tu propio rol ni desactivarte",
+        )
     for field, value in update_data.items():
         setattr(user, field, value)
     

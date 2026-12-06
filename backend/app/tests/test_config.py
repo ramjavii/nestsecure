@@ -11,9 +11,7 @@ Cobertura:
 - Funciones de utilidad
 """
 
-import os
 import pytest
-from unittest.mock import patch
 
 from app.config import Settings, get_settings, get_database_settings, get_redis_settings
 

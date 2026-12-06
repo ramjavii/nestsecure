@@ -460,7 +460,7 @@ docker compose -f docker-compose.prod.yml exec backend bash
 python -m app.scripts.create_superuser
 
 # Ingresar datos:
-# Email: admin@nestsecure.local
+# Email: admin@nestsecure.com
 # Password: (tu password seguro)
 # Full Name: Administrator
 

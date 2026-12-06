@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 import gzip
 import re
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Union
+from typing import Optional, List, Union
 from io import BytesIO
 
 from .models import (

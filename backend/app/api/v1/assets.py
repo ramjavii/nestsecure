@@ -427,7 +427,7 @@ async def get_asset_services(
     - protocol: tcp, udp
     """
     # Verificar que el asset existe y pertenece a la organización
-    asset = await get_asset_or_404(db, asset_id, current_user.organization_id)
+    await get_asset_or_404(db, asset_id, current_user.organization_id)
     
     # Query de servicios
     stmt = select(Service).where(Service.asset_id == asset_id)
@@ -524,23 +524,48 @@ async def get_asset_scans(
     # Obtener el asset
     asset = await get_asset_or_404(db, asset_id, current_user.organization_id)
     
-    # Buscar scans que tengan este target
-    # También buscar por vulnerabilidades asociadas
-    vuln_scan_ids = select(Vulnerability.scan_id).where(
-        Vulnerability.asset_id == asset_id
-    ).distinct()
-    
-    stmt = select(Scan).where(
-        Scan.organization_id == current_user.organization_id,
-        or_(
-            Scan.targets.contains([str(asset.ip_address)]),
-            Scan.id.in_(vuln_scan_ids)
-        )
-    ).order_by(Scan.created_at.desc())
-    
+    # Scans cuyo target incluye la IP del asset (IP exacta o CIDR que la
+    # contiene) o que detectaron vulnerabilidades en él. targets es un
+    # StringArray (ARRAY en Postgres, JSON en SQLite), así que el filtro por
+    # target se hace en Python para que funcione en ambos.
+    import ipaddress
+
+    ip = str(asset.ip_address)
+    try:
+        ip_obj = ipaddress.ip_address(ip)
+    except ValueError:
+        ip_obj = None
+
+    def _targets_asset(targets: list[str] | None) -> bool:
+        for target in targets or []:
+            target = target.strip()
+            if target == ip or target == asset.hostname:
+                return True
+            if ip_obj is not None and "/" in target:
+                try:
+                    if ip_obj in ipaddress.ip_network(target, strict=False):
+                        return True
+                except ValueError:
+                    continue
+        return False
+
+    vuln_scan_ids_result = await db.execute(
+        select(Vulnerability.scan_id).where(Vulnerability.asset_id == asset_id).distinct()
+    )
+    vuln_scan_ids = {str(sid) for sid in vuln_scan_ids_result.scalars().all()}
+
+    stmt = (
+        select(Scan)
+        .where(Scan.organization_id == current_user.organization_id)
+        .order_by(Scan.created_at.desc())
+        .limit(500)
+    )
     result = await db.execute(stmt)
-    scans = result.scalars().all()
-    
+    scans = [
+        s for s in result.scalars().all()
+        if str(s.id) in vuln_scan_ids or _targets_asset(s.targets)
+    ]
+
     return [ScanRead.model_validate(s) for s in scans]
 
 

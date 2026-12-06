@@ -8,13 +8,10 @@ Usa mocking para simular conexión con GVM.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
 
 from app.integrations.gvm.client import GVMClient, get_gvm_client, reset_gvm_client
 from app.integrations.gvm.models import (
-    GVMTarget, GVMTask, GVMTaskStatus, GVMReport,
-    GVMHostResult, GVMVulnerability, GVMSeverity,
+    GVMTaskStatus, GVMSeverity,
 )
 from app.integrations.gvm.exceptions import (
     GVMError, GVMConnectionError, GVMAuthenticationError,

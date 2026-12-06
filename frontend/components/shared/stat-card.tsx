@@ -36,7 +36,7 @@ export function StatCard({
 }: StatCardProps) {
   if (isLoading) {
     return (
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-stat-card>
         <CardContent className="p-6">
           <div className="flex items-start justify-between">
             <div className="space-y-3 flex-1">
@@ -52,7 +52,7 @@ export function StatCard({
   }
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow" data-stat-card>
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div className="space-y-1">

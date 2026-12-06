@@ -15,10 +15,10 @@ Incluye:
 import logging
 import os
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -171,7 +171,10 @@ async def generate_report_task(
                         "name": s.name,
                         "scan_type": s.scan_type,
                         "status": s.status,
-                        "hosts_discovered": s.hosts_discovered,
+                        "hosts_discovered": s.total_hosts_up or 0,
+                        "hosts_scanned": s.total_hosts_scanned or 0,
+                        "services_found": s.total_services_found or 0,
+                        "vulnerabilities_found": s.total_vulnerabilities or 0,
                         "created_at": s.created_at.isoformat() if s.created_at else None,
                     }
                     for s in scans
@@ -250,7 +253,10 @@ async def generate_report_task(
                         "name": s.name,
                         "scan_type": s.scan_type,
                         "status": s.status,
-                        "hosts_discovered": s.hosts_discovered,
+                        "hosts_discovered": s.total_hosts_up or 0,
+                        "hosts_scanned": s.total_hosts_scanned or 0,
+                        "services_found": s.total_services_found or 0,
+                        "vulnerabilities_found": s.total_vulnerabilities or 0,
                         "created_at": s.created_at.isoformat() if s.created_at else None,
                     }
                     for s in scans

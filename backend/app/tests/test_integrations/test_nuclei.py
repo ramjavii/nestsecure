@@ -14,7 +14,6 @@ Tests incluidos:
 
 import pytest
 from datetime import datetime
-from typing import List
 
 from app.integrations.nuclei import (
     # Client
@@ -22,14 +21,10 @@ from app.integrations.nuclei import (
     check_nuclei_installed,
     # Parser
     NucleiParser,
-    parse_nuclei_output,
-    # Models
     NucleiScanResult,
     NucleiFinding,
     NucleiTemplate,
     Severity,
-    TemplateType,
-    # Profiles
     NucleiProfile,
     ScanSpeed,
     SCAN_PROFILES,

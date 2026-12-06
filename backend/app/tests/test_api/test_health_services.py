@@ -109,7 +109,7 @@ class TestHealthServicesEndpoint:
         if gvm:
             try:
                 gvm.call(lambda: 1/0)
-            except:
+            except Exception:
                 pass
         
         response = await async_client.get("/health/services")
@@ -127,7 +127,7 @@ class TestHealthServicesEndpoint:
             for _ in range(5):  # Más que el threshold
                 try:
                     nvd.call(lambda: 1/0)
-                except:
+                except Exception:
                     pass
         
         response = await async_client.get("/health/services")

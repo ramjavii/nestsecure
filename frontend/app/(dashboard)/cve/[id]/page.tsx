@@ -44,7 +44,7 @@ export default function CVEDetailPage({ params }: PageProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy:', err);
+      console.error('No se pudo copiar:', err);
     }
   }, [cveId]);
 
@@ -72,6 +72,7 @@ export default function CVEDetailPage({ params }: PageProps) {
             Volver a Búsqueda CVE
           </Link>
         </Button>
+        <h1 className="text-3xl font-bold">{cveId}</h1>
         <Alert variant="destructive" data-testid="error-alert">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
@@ -97,6 +98,7 @@ export default function CVEDetailPage({ params }: PageProps) {
             Volver a Búsqueda CVE
           </Link>
         </Button>
+        <h1 className="text-3xl font-bold">{cveId}</h1>
         <Alert data-testid="not-found-alert">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>CVE no encontrado</AlertTitle>
@@ -238,7 +240,7 @@ export default function CVEDetailPage({ params }: PageProps) {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Score Base</span>
+                  <span className="text-muted-foreground">Puntuación base</span>
                   <span className="text-2xl font-bold" data-testid="cvss-score">
                     {cve.cvss_v3_score?.toFixed(1) || 'N/A'}
                   </span>
@@ -265,7 +267,7 @@ export default function CVEDetailPage({ params }: PageProps) {
             {/* Timeline */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Timeline</CardTitle>
+                <CardTitle className="text-base">Cronología</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -302,7 +304,7 @@ export default function CVEDetailPage({ params }: PageProps) {
                 </div>
                 {cve.epss_score !== undefined && cve.epss_score !== null && (
                   <div className="flex items-center justify-between pt-2 border-t">
-                    <span className="text-muted-foreground">EPSS Score</span>
+                    <span className="text-muted-foreground">Puntuación EPSS</span>
                     <Badge variant={cve.epss_score > 0.5 ? 'destructive' : 'secondary'}>
                       {(cve.epss_score * 100).toFixed(2)}%
                     </Badge>

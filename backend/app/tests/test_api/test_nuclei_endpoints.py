@@ -13,8 +13,7 @@ Cubre:
 """
 
 import pytest
-from unittest.mock import MagicMock, patch, AsyncMock
-from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
 
 
 # =============================================================================

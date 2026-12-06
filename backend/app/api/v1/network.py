@@ -17,8 +17,6 @@ from pydantic import BaseModel, Field
 
 from app.utils.network_utils import (
     validate_target_for_scan,
-    validate_scan_target,
-    validate_targets_list,
     get_network_info,
     get_ip_info,
     PRIVATE_RANGES_DESCRIPTION,
@@ -241,7 +239,7 @@ async def check_ip(ip: str):
             "can_scan": info["is_private"],
             "details": info,
         }
-    except ValueError as e:
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid IP address: {ip}"

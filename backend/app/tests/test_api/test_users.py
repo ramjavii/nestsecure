@@ -442,3 +442,50 @@ class TestActivateUser:
         )
         
         assert response.status_code == 403
+
+
+class TestMyProfileAndPreferences:
+    """Perfil propio y preferencias (/users/me, /users/me/preferences)."""
+
+    @pytest.mark.asyncio
+    async def test_non_admin_can_update_own_name(self, api_client: AsyncClient, test_user, auth_headers):
+        response = await api_client.patch(
+            "/api/v1/users/me", headers=auth_headers, json={"full_name": "Nombre Nuevo", "role": "admin"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["full_name"] == "Nombre Nuevo"
+        assert data["role"] == test_user.role  # role is not self-editable
+
+    @pytest.mark.asyncio
+    async def test_preferences_defaults_and_partial_update(self, api_client: AsyncClient, test_user, auth_headers):
+        response = await api_client.get("/api/v1/users/me/preferences", headers=auth_headers)
+        assert response.status_code == 200
+        assert response.json()["notifications"]["email_critical"] is True
+
+        payload = {"appearance": {"theme": "light", "language": "es", "timezone": "UTC", "date_format": "YYYY-MM-DD"}}
+        response = await api_client.put("/api/v1/users/me/preferences", headers=auth_headers, json=payload)
+        assert response.status_code == 200
+        assert response.json()["appearance"]["theme"] == "light"
+
+        response = await api_client.get("/api/v1/users/me/preferences", headers=auth_headers)
+        data = response.json()
+        assert data["appearance"]["timezone"] == "UTC"
+        assert data["notifications"]["email_critical"] is True
+
+    @pytest.mark.asyncio
+    async def test_preferences_validation(self, api_client: AsyncClient, test_user, auth_headers):
+        response = await api_client.put(
+            "/api/v1/users/me/preferences",
+            headers=auth_headers,
+            json={"appearance": {"theme": "neon"}},
+        )
+        assert response.status_code in (400, 422)
+
+    @pytest.mark.asyncio
+    async def test_admin_cannot_demote_self(self, api_client: AsyncClient, test_admin, auth_headers_factory):
+        headers = auth_headers_factory(test_admin.id)
+        response = await api_client.patch(
+            f"/api/v1/users/{test_admin.id}", headers=headers, json={"role": "viewer"}
+        )
+        assert response.status_code == 400

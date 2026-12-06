@@ -1,7 +1,7 @@
 'use client';
 
-import React from "react"
-import { useEffect, useState } from 'react';
+import type React from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/stores/auth-store';
 
@@ -11,21 +11,17 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const [isChecking, setIsChecking] = useState(true);
-  const { accessToken, user } = useAuthStore();
+  const { accessToken, user, hasHydrated } = useAuthStore();
+  const isLoggedIn = Boolean(accessToken && user);
 
   useEffect(() => {
-    // Si hay token y user, redirigir al dashboard
-    if (accessToken && user) {
-      router.push('/');
-      return;
+    // Esperar a leer la sesión persistida antes de decidir
+    if (hasHydrated && isLoggedIn) {
+      router.replace('/');
     }
-    // Si no hay token, mostrar login
-    setIsChecking(false);
-  }, [accessToken, user, router]);
+  }, [hasHydrated, isLoggedIn, router]);
 
-  // Mostrar loading mientras verifica
-  if (isChecking && accessToken) {
+  if (!hasHydrated || isLoggedIn) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse flex items-center gap-2 text-primary">

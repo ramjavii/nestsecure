@@ -9,14 +9,13 @@ Convierte la respuesta XML de GVM a nuestros modelos de datos.
 
 import re
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Union
+from typing import Optional, List, Dict, Union
 from xml.etree import ElementTree as ET
 
 from .models import (
     GVMSeverity,
     GVMTarget,
     GVMTask,
-    GVMTaskStatus,
     GVMVulnerability,
     GVMHostResult,
     GVMReport,
@@ -262,10 +261,6 @@ class GVMParser:
         host = self._get_text(host_elem, None) if host_elem is not None else ""
         if host_elem is not None and not host:
             host = host_elem.text or ""
-        
-        # Extraer asset hostname si existe
-        asset = host_elem.find("asset") if host_elem is not None else None
-        hostname = asset.get("name") if asset is not None else None
         
         # Port
         port = self._get_text(element, "port")

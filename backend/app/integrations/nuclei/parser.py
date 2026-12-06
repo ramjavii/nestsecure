@@ -15,15 +15,11 @@ Características:
 
 import json
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Iterator
-from io import StringIO
+from typing import Optional, Dict, Any, Iterator
 
 from .models import (
     NucleiScanResult,
     NucleiFinding,
-    NucleiTemplate,
-    NucleiMatcher,
-    Severity,
 )
 from .exceptions import NucleiParseError
 
@@ -138,7 +134,7 @@ class NucleiParser:
                 yield self._parse_line(line, line_num)
             except NucleiParseError:
                 raise
-            except Exception as e:
+            except Exception:
                 # Log pero continuar con otras líneas
                 yield None
     

@@ -15,7 +15,6 @@ Características:
 import logging
 from datetime import datetime, timedelta
 from time import sleep
-from typing import Any
 
 import httpx
 from celery import states

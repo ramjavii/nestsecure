@@ -14,7 +14,7 @@ Métricas incluidas:
 
 import time
 from functools import wraps
-from typing import Callable, Optional
+from typing import Callable
 
 from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -203,7 +203,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             status_code = response.status_code
-        except Exception as e:
+        except Exception:
             status_code = 500
             raise
         finally:
@@ -272,7 +272,7 @@ def track_scan(scan_type: str):
             try:
                 result = await func(*args, **kwargs)
                 return result
-            except Exception as e:
+            except Exception:
                 status = "failed"
                 raise
             finally:
@@ -290,7 +290,7 @@ def track_scan(scan_type: str):
             try:
                 result = func(*args, **kwargs)
                 return result
-            except Exception as e:
+            except Exception:
                 status = "failed"
                 raise
             finally:
@@ -321,7 +321,7 @@ def track_celery_task(task_name: str, queue: str = "default"):
             try:
                 result = func(*args, **kwargs)
                 return result
-            except Exception as e:
+            except Exception:
                 status = "failed"
                 raise
             finally:

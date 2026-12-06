@@ -36,7 +36,15 @@ const assetSchema = z.object({
   hostname: z.string().optional(),
   mac_address: z.string().regex(macRegex, 'Dirección MAC inválida').optional().or(z.literal('')),
   operating_system: z.string().optional(),
-  asset_type: z.enum(['server', 'workstation', 'network_device', 'iot', 'other']),
+  asset_type: z.enum([
+    'server',
+    'workstation',
+    'network_device',
+    'container',
+    'cloud_instance',
+    'iot_device',
+    'other',
+  ]),
   criticality: z.enum(['critical', 'high', 'medium', 'low']),
   description: z.string().optional(),
 });
@@ -54,7 +62,9 @@ const assetTypes: { value: AssetType; label: string }[] = [
   { value: 'server', label: 'Servidor' },
   { value: 'workstation', label: 'Estación de trabajo' },
   { value: 'network_device', label: 'Dispositivo de red' },
-  { value: 'iot', label: 'IoT' },
+  { value: 'container', label: 'Contenedor' },
+  { value: 'cloud_instance', label: 'Instancia cloud' },
+  { value: 'iot_device', label: 'IoT' },
   { value: 'other', label: 'Otro' },
 ];
 

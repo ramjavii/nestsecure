@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from app.config import Settings, get_settings
+from app.config import Settings
 from app.main import app, app_state
 
 
@@ -117,6 +117,15 @@ async def client_with_db(db_session) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides.clear()
 
 
+@pytest_asyncio.fixture
+async def authenticated_client(
+    client_with_db: AsyncClient, auth_headers: dict
+) -> AsyncGenerator[AsyncClient, None]:
+    """Cliente con base de datos de prueba y cabeceras de un usuario autenticado."""
+    client_with_db.headers.update(auth_headers)
+    yield client_with_db
+
+
 # =============================================================================
 # Mock de Redis
 # =============================================================================
@@ -147,8 +156,6 @@ async def db_session():
     
     Usa SQLite en archivo temporal para tests rápidos.
     """
-    import tempfile
-    import os
     from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
     from sqlalchemy.pool import StaticPool
     

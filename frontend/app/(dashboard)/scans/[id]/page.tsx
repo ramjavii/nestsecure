@@ -7,6 +7,7 @@ import { formatDistanceToNow, format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   ArrowLeft,
+  Radar,
   Server,
   Network,
   AlertTriangle,
@@ -244,6 +245,23 @@ export default function ScanDetailPage({ params }: ScanDetailPageProps) {
             <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (!scan) {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" className="w-fit" onClick={() => router.push('/scans')}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Volver a escaneos
+        </Button>
+        <h1 className="sr-only">Escaneo no encontrado</h1>
+        <EmptyState
+          icon={Radar}
+          title="Escaneo no encontrado"
+          description="El escaneo no existe o no pertenece a tu organización."
+        />
       </div>
     );
   }
@@ -598,9 +616,9 @@ export default function ScanDetailPage({ params }: ScanDetailPageProps) {
                           <TableCell>
                             <div className="max-w-md">
                               <p className="font-medium truncate">{vuln.name}</p>
-                              {(vuln as any).affected_count > 1 && (
+                              {(vuln.affected_count ?? 1) > 1 && (
                                 <p className="text-xs text-muted-foreground">
-                                  Afecta a {(vuln as any).affected_count} hosts
+                                  Afecta a {(vuln.affected_count ?? 1)} hosts
                                 </p>
                               )}
                             </div>

@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import CurrentActiveUser, oauth2_scheme
+from app.api.deps import CurrentActiveUser
 from app.config import get_settings
 from app.core.security import (
     create_access_token,

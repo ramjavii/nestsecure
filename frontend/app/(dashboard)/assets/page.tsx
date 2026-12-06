@@ -46,7 +46,9 @@ const assetTypeLabels: Record<AssetType, string> = {
   server: 'Servidor',
   workstation: 'Estación de trabajo',
   network_device: 'Dispositivo de red',
-  iot: 'IoT',
+  container: 'Contenedor',
+  cloud_instance: 'Instancia cloud',
+  iot_device: 'IoT',
   other: 'Otro',
 };
 
@@ -55,7 +57,9 @@ const typeOptions: { value: string; label: string }[] = [
   { value: 'server', label: 'Servidor' },
   { value: 'workstation', label: 'Estación de trabajo' },
   { value: 'network_device', label: 'Dispositivo de red' },
-  { value: 'iot', label: 'IoT' },
+  { value: 'container', label: 'Contenedor' },
+  { value: 'cloud_instance', label: 'Instancia cloud' },
+  { value: 'iot_device', label: 'IoT' },
   { value: 'other', label: 'Otro' },
 ];
 
@@ -72,6 +76,7 @@ const statusOptions: { value: string; label: string }[] = [
   { value: 'active', label: 'Activo' },
   { value: 'inactive', label: 'Inactivo' },
   { value: 'maintenance', label: 'Mantenimiento' },
+  { value: 'decommissioned', label: 'Dado de baja' },
 ];
 
 export default function AssetsPage() {
@@ -268,8 +273,8 @@ export default function AssetsPage() {
                       />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {asset.last_seen_at
-                        ? formatDistanceToNow(new Date(asset.last_seen_at), {
+                      {asset.last_seen
+                        ? formatDistanceToNow(new Date(asset.last_seen), {
                             addSuffix: true,
                             locale: es,
                           })

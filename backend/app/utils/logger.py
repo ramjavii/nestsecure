@@ -20,7 +20,6 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from functools import wraps
 from typing import Any, Callable, Dict, Optional
-from uuid import uuid4
 
 # Context variables para información de request
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="")

@@ -22,7 +22,7 @@ from sqlalchemy.orm import selectinload
 from app.config import get_settings
 from app.core.security import decode_token
 from app.db.session import get_db
-from app.models.user import User, UserRole
+from app.models.user import User
 
 settings = get_settings()
 

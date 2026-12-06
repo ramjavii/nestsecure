@@ -12,6 +12,7 @@ export function useVulnerabilities(params?: {
   sort_order?: 'asc' | 'desc';
   page?: number;
   limit?: number;
+  asset_id?: string;
 }) {
   const query = useQuery({
     queryKey: ['vulnerabilities', params],
@@ -19,13 +20,13 @@ export function useVulnerabilities(params?: {
   });
 
   return {
-    vulnerabilities: query.data || [] as Vulnerability[],
+    vulnerabilities: query.data?.items ?? ([] as Vulnerability[]),
     isLoading: query.isLoading,
     error: query.error,
     pagination: {
-      total: query.data?.length || 0,
-      page: params?.page || 1,
-      pages: 1,
+      total: query.data?.total ?? 0,
+      page: query.data?.page ?? params?.page ?? 1,
+      pages: query.data?.pages ?? 1,
     },
     refetch: query.refetch,
   };
@@ -56,6 +57,9 @@ export function useUpdateVulnerability() {
       queryClient.invalidateQueries({ queryKey: ['vulnerability', id] });
       queryClient.invalidateQueries({ queryKey: ['vulnerabilities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      // El backend recalcula el risk_score del asset al cambiar el estado
+      queryClient.invalidateQueries({ queryKey: ['asset'] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
   });
 }
@@ -69,6 +73,9 @@ export function useUpdateVulnerabilityStatus() {
       queryClient.invalidateQueries({ queryKey: ['vulnerability', id] });
       queryClient.invalidateQueries({ queryKey: ['vulnerabilities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      // El backend recalcula el risk_score del asset al cambiar el estado
+      queryClient.invalidateQueries({ queryKey: ['asset'] });
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
   });
 

@@ -18,12 +18,12 @@ Endpoints:
 - POST /scans/nmap/vulnerability: Escaneo de vulnerabilidades con Nmap
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, List
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func, desc, Integer, cast, String, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,7 +38,7 @@ from app.utils.network_utils import validate_targets_list
 from app.workers.openvas_worker import openvas_full_scan, openvas_stop_scan, openvas_check_status
 from app.workers.zap_worker import zap_scan as zap_scan_task
 from app.workers.nuclei_worker import nuclei_scan as nuclei_scan_task
-from app.integrations.nmap import get_all_profiles as get_nmap_profiles, SCAN_PROFILES as NMAP_PROFILES
+from app.integrations.nmap import get_all_profiles as get_nmap_profiles
 from app.workers.nmap_worker import (
     discovery_scan as nmap_discovery_task,
     quick_scan as nmap_quick_scan_task,
@@ -62,7 +62,20 @@ class ScanCreate(BaseModel):
     scan_type: ScanType = ScanType.VULNERABILITY
     targets: List[str] = Field(..., min_items=1)
     excluded_targets: Optional[List[str]] = None
-    port_range: Optional[str] = None
+    port_range: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("port_range")
+    @classmethod
+    def validate_port_range(cls, v: Optional[str]) -> Optional[str]:
+        """Acepta puertos y rangos separados por comas (ej. '22,80,8000-8100')."""
+        if v is None or not v.strip():
+            return None
+        from app.utils.helpers import is_valid_port_spec
+
+        v = v.replace(" ", "")
+        if not is_valid_port_spec(v):
+            raise ValueError("Rango de puertos inválido. Ejemplos: '22,80,443' o '1-1024'")
+        return v
 
 
 class ScanResponse(BaseModel):
@@ -263,6 +276,7 @@ async def create_scan(
                 target=targets_str,
                 organization_id=str(current_user.organization_id),
                 scan_id=str(scan.id),
+                ports=scan_data.port_range,
             )
         elif scan_data.scan_type == ScanType.FULL:
             # Usar Nmap para escaneo completo
@@ -277,6 +291,7 @@ async def create_scan(
                 target=targets_str,
                 organization_id=str(current_user.organization_id),
                 scan_id=str(scan.id),
+                ports=scan_data.port_range,
             )
         elif scan_data.scan_type == ScanType.VULNERABILITY:
             # Usar Nmap con scripts de vulnerabilidades
