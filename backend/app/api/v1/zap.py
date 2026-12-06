@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 from uuid import UUID
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from celery.result import AsyncResult
 
@@ -62,6 +63,9 @@ from app.workers.zap_worker import (
 
 logger = get_logger(__name__)
 
+# Las tareas ZAP usan su propio event loop (run_async); llamarlas directamente
+# desde un endpoint async falla con 'Cannot run the event loop while another
+# loop is running'. Se ejecutan en un hilo aparte.
 router = APIRouter()
 
 
@@ -487,7 +491,7 @@ async def list_scan_profiles(
     current_user: User = Depends(get_current_user),
 ):
     """Listar perfiles de escaneo disponibles."""
-    result = zap_get_scan_policies()
+    result = await run_in_threadpool(zap_get_scan_policies)
     policies = result.get("policies", [])
     
     profiles = [
@@ -520,7 +524,7 @@ async def get_zap_version(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener versión y estado de ZAP."""
-    result = zap_get_version()
+    result = await run_in_threadpool(zap_get_version)
     
     return ZapVersionResponse(
         version=result.get("version", "unknown"),
@@ -548,7 +552,8 @@ async def get_current_alerts(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener alertas de la sesión actual de ZAP."""
-    result = zap_get_alerts(
+    result = await run_in_threadpool(
+        zap_get_alerts,
         base_url=base_url,
         risk_id=risk,
         start=start,
@@ -570,7 +575,7 @@ async def get_alerts_summary(
     current_user: User = Depends(get_current_user),
 ):
     """Obtener resumen de alertas."""
-    result = zap_get_alerts(base_url=base_url)
+    result = await run_in_threadpool(zap_get_alerts, base_url=base_url)
     summary = result.get("summary", {})
     
     # El summary de ZAP viene en formato diferente
@@ -602,7 +607,7 @@ async def clear_zap_session(
     current_user: User = Depends(get_current_user),
 ):
     """Limpiar sesión de ZAP."""
-    result = zap_clear_session()
+    result = await run_in_threadpool(zap_clear_session)
     
     if not result.get("success"):
         raise HTTPException(
