@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy.exc import DataError as SQLAlchemyDataError
 from sqlalchemy.exc import IntegrityError as SQLAlchemyIntegrityError
 
 from app.utils.logger import get_logger
@@ -180,6 +181,33 @@ async def sqlalchemy_integrity_handler(
     )
 
 
+async def sqlalchemy_data_handler(
+    request: Request,
+    exc: SQLAlchemyDataError
+) -> JSONResponse:
+    """
+    Handler para valores con formato inválido para la BD.
+
+    El caso típico es un ID que no es un UUID válido en la URL
+    (p. ej. /assets/abc): el recurso no puede existir, así que es un 404.
+    """
+    error_str = str(getattr(exc, "orig", exc)).lower()
+    if "uuid" in error_str:
+        return create_error_response(
+            status_code=status.HTTP_404_NOT_FOUND,
+            error_code="RES_3001",
+            message="Recurso no encontrado",
+            request=request,
+        )
+    logger.warning(f"Dato inválido para la base de datos: {str(exc)[:200]}")
+    return create_error_response(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        error_code="VAL_2002",
+        message="Datos con formato inválido",
+        request=request,
+    )
+
+
 async def generic_exception_handler(
     request: Request,
     exc: Exception
@@ -246,6 +274,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     
     # Errores de SQLAlchemy
     app.add_exception_handler(SQLAlchemyIntegrityError, sqlalchemy_integrity_handler)
+    app.add_exception_handler(SQLAlchemyDataError, sqlalchemy_data_handler)
     
     # Handler genérico para todo lo demás (debe ser el último)
     app.add_exception_handler(Exception, generic_exception_handler)

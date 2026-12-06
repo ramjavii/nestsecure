@@ -10,6 +10,18 @@ export interface User {
   organization_id: string;
   is_active: boolean;
   is_superuser?: boolean;
+  last_login_at?: string | null;
+  created_at?: string;
+}
+
+export type UserRole = User['role'];
+
+export interface CreateUserPayload {
+  email: string;
+  full_name: string;
+  password: string;
+  role: UserRole;
+  organization_id: string;
 }
 
 export interface LoginCredentials {

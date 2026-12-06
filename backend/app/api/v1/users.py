@@ -323,6 +323,14 @@ async def update_user(
     
     # Aplicar actualizaciones
     update_data = user_in.model_dump(exclude_unset=True)
+    if user.id == current_user.id and (
+        ("role" in update_data and update_data["role"] != user.role)
+        or update_data.get("is_active") is False
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes cambiar tu propio rol ni desactivarte",
+        )
     for field, value in update_data.items():
         setattr(user, field, value)
     

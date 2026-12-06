@@ -14,6 +14,7 @@ import {
   LogOut,
   Database,
   Bug,
+  Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/use-auth';
+import { isAdmin } from '@/hooks/use-users';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -38,12 +40,14 @@ const navItems = [
   { href: '/vulnerabilities', label: 'Vulnerabilidades', icon: AlertTriangle },
   { href: '/cve', label: 'Base de CVEs', icon: Bug },
   { href: '/reports', label: 'Reportes', icon: FileText },
+  { href: '/users', label: 'Usuarios', icon: Users, adminOnly: true },
   { href: '/settings', label: 'Configuración', icon: Settings },
 ];
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const visibleItems = navItems.filter((item) => !item.adminOnly || isAdmin(user));
 
   const getInitials = (name: string) => {
     return name
@@ -78,7 +82,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
 

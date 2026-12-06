@@ -481,3 +481,11 @@ class TestMyProfileAndPreferences:
             json={"appearance": {"theme": "neon"}},
         )
         assert response.status_code in (400, 422)
+
+    @pytest.mark.asyncio
+    async def test_admin_cannot_demote_self(self, api_client: AsyncClient, test_admin, auth_headers_factory):
+        headers = auth_headers_factory(test_admin.id)
+        response = await api_client.patch(
+            f"/api/v1/users/{test_admin.id}", headers=headers, json={"role": "viewer"}
+        )
+        assert response.status_code == 400

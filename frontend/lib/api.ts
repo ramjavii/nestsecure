@@ -1,6 +1,7 @@
 import { useAuthStore } from './stores/auth-store';
 import type {
   LoginCredentials,
+  CreateUserPayload,
   UserPreferences,
   LoginResponse,
   User,
@@ -45,6 +46,22 @@ function getApiBaseUrl(): string {
 }
 
 const API_BASE_URL = getApiBaseUrl();
+
+/**
+ * The backend returns either FastAPI's {detail} or its own
+ * {error: {message, details: {validation_errors: [...]}}} envelope.
+ */
+function extractErrorMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  const b = body as {
+    detail?: unknown;
+    error?: { message?: string; details?: { validation_errors?: { field?: string; message?: string }[] } };
+  };
+  if (typeof b.detail === 'string') return b.detail;
+  const first = b.error?.details?.validation_errors?.[0];
+  if (first?.message) return first.field ? `${first.field}: ${first.message}` : first.message;
+  return b.error?.message;
+}
 
 class ApiClient {
   private baseUrl: string;
@@ -109,8 +126,12 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Request failed' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
+      const body = await response.json().catch(() => null);
+      throw new Error(extractErrorMessage(body) || `HTTP ${response.status}`);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
     }
 
     return response.json();
@@ -301,8 +322,36 @@ class ApiClient {
   }
 
   // Users
-  async getUsers(): Promise<User[]> {
-    return this.request<User[]>('/users');
+  async getUsers(params?: {
+    page?: number;
+    page_size?: number;
+    search?: string;
+    role?: string;
+  }): Promise<PaginatedResponse<User>> {
+    const query = new URLSearchParams();
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.page_size) query.set('page_size', String(params.page_size));
+    if (params?.search) query.set('search', params.search);
+    if (params?.role) query.set('role', params.role);
+    const qs = query.toString();
+    return this.request<PaginatedResponse<User>>(`/users${qs ? `?${qs}` : ''}`);
+  }
+
+  async createUser(payload: CreateUserPayload): Promise<User> {
+    return this.request<User>('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async setUserActive(userId: string, isActive: boolean): Promise<User> {
+    return this.request<User>(`/users/${userId}/activate?is_active=${isActive}`, {
+      method: 'PATCH',
+    });
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    return this.request<void>(`/users/${userId}`, { method: 'DELETE' });
   }
 
   async getUser(userId: string): Promise<User> {
@@ -313,11 +362,9 @@ class ApiClient {
     return this.request<User>('/users/me');
   }
 
-  async updateUser(userId: string, payload: { 
-    full_name?: string; 
-    first_name?: string;
-    last_name?: string;
-    email?: string;
+  async updateUser(userId: string, payload: {
+    full_name?: string;
+    role?: User['role'];
     is_active?: boolean;
   }): Promise<User> {
     return this.request<User>(`/users/${userId}`, {
