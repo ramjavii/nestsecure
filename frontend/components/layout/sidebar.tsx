@@ -149,6 +149,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                     size="icon"
                     className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
                     onClick={logout}
+                    aria-label="Cerrar sesión"
+                    data-logout
                   >
                     <LogOut className="h-4 w-4" />
                   </Button>

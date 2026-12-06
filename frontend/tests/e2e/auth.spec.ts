@@ -14,7 +14,7 @@ test.describe('Authentication Flow', () => {
     await page.goto('/login');
     
     // Verificar elementos de la página de login
-    await expect(page.locator('h1, h2').first()).toContainText(/iniciar sesión|login|bienvenido/i);
+    await expect(page.locator('h1, h2').first()).toContainText(/nestsecure|iniciar sesión|login/i);
     await expect(page.locator('input[type="email"], input[name="email"]')).toBeVisible();
     await expect(page.locator('input[type="password"]')).toBeVisible();
     await expect(page.locator('button[type="submit"]')).toBeVisible();
@@ -89,17 +89,9 @@ test.describe('Authentication Flow', () => {
     await page.waitForURL(/\/(dashboard)?$/, { timeout: 10000 });
     
     // Buscar y hacer click en logout (puede estar en un menú)
-    const logoutButton = page.locator('button:has-text("Cerrar sesión"), button:has-text("Logout"), [data-logout]');
-    if (await logoutButton.count() > 0) {
-      await logoutButton.first().click();
-    } else {
-      // Buscar en dropdown de usuario
-      const userMenu = page.locator('[data-user-menu], button:has(.avatar), .user-menu');
-      if (await userMenu.count() > 0) {
-        await userMenu.first().click();
-        await page.locator('text=Cerrar sesión, text=Logout').first().click();
-      }
-    }
+    const logoutButton = page.getByRole('button', { name: 'Cerrar sesión' });
+    await expect(logoutButton).toBeVisible({ timeout: 10000 });
+    await logoutButton.click();
     
     // Verificar redirección a login
     await expect(page).toHaveURL(/login/, { timeout: 5000 });

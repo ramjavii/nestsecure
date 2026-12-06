@@ -23,7 +23,7 @@ test.describe('CVE Database - Search Page', () => {
     
     // Verificar título de la página
     const heading = page.locator('[data-testid="page-title"], h1').filter({ 
-      hasText: /base de datos cve|cve database/i 
+      hasText: /base de datos de cves|cve database/i 
     });
     await expect(heading.first()).toBeVisible({ timeout: 5000 });
   });
@@ -196,6 +196,7 @@ test.describe('CVE Database - Detail Page', () => {
 
   test('should show back button on detail page', async ({ page }) => {
     await page.goto('/cve/CVE-2024-0001');
+    await page.locator('[data-testid="back-button"]').first().waitFor({ timeout: 10000 });
     
     // Buscar botón de volver
     const backButton = page.locator('[data-testid="back-button"], button:has-text("Volver"), a:has-text("Volver")');
@@ -502,6 +503,7 @@ test.describe('CVE Database - Accessibility', () => {
 
   test('should have proper heading hierarchy on detail page', async ({ page }) => {
     await page.goto('/cve/CVE-2024-0001');
+    await page.locator('h1').first().waitFor({ timeout: 10000 });
     
     // Verificar estructura de headings
     const headings = page.locator('h1, h2, h3');

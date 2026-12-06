@@ -18,7 +18,7 @@ test.describe('Dashboard', () => {
     await page.goto('/');
     
     // Verificar que hay cards de estadísticas
-    const statCards = page.locator('[data-stat-card], .stat-card, .card');
+    const statCards = page.locator('[data-stat-card]');
     await expect(statCards.first()).toBeVisible({ timeout: 10000 });
     
     // Verificar contenido típico del dashboard
@@ -67,7 +67,7 @@ test.describe('Dashboard', () => {
     await page.goto('/');
     
     // Click en link de scans
-    await page.locator('a[href*="scans"], nav >> text=Scan, nav >> text=Escan').first().click();
+    await page.locator('aside a[href="/scans"]').click();
     
     // Verificar navegación
     await expect(page).toHaveURL(/scans/);
@@ -77,15 +77,7 @@ test.describe('Dashboard', () => {
     await page.goto('/');
     
     // Verificar que hay información del usuario
-    const userArea = page.locator('header, nav').filter({
-      has: page.locator('.avatar, img[alt*="user"], [data-user], text=admin')
-    });
-    
-    // Debería existir algún indicador de usuario
-    const hasUserInfo = await userArea.count() > 0 || 
-                        await page.locator('text=admin').count() > 0;
-    
-    expect(hasUserInfo).toBeTruthy();
+    await expect(page.locator('header').getByText('Admin Demo')).toBeVisible({ timeout: 10000 });
   });
 
   test('should be responsive on mobile viewport', async ({ page }) => {

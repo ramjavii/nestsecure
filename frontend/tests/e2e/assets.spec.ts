@@ -44,7 +44,7 @@ test.describe('Assets Management', () => {
     
     // Buscar botón de nuevo asset
     const newButton = page.locator('button, a').filter({ 
-      hasText: /nuevo|new|crear|add|añadir/i 
+      hasText: /agregar asset|nuevo|crear|añadir/i 
     });
     
     await expect(newButton.first()).toBeVisible({ timeout: 5000 });
@@ -55,7 +55,7 @@ test.describe('Assets Management', () => {
     
     // Click en nuevo asset
     const newButton = page.locator('button, a').filter({ 
-      hasText: /nuevo|new|crear|add|añadir/i 
+      hasText: /agregar asset|nuevo|crear|añadir/i 
     });
     await newButton.first().click();
     
@@ -74,7 +74,7 @@ test.describe('Assets Management', () => {
     
     // Click en nuevo asset
     const newButton = page.locator('button, a').filter({ 
-      hasText: /nuevo|new|crear|add|añadir/i 
+      hasText: /agregar asset|nuevo|crear|añadir/i 
     });
     await newButton.first().click();
     
@@ -97,7 +97,7 @@ test.describe('Assets Management', () => {
     
     // Click en nuevo asset
     const newButton = page.locator('button, a').filter({ 
-      hasText: /nuevo|new|crear|add|añadir/i 
+      hasText: /agregar asset|nuevo|crear|añadir/i 
     });
     await newButton.first().click();
     

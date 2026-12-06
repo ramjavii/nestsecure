@@ -71,9 +71,9 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-2xl font-bold tracking-tight">
+            <h1 className="text-2xl font-bold tracking-tight leading-none">
               NEST<span className="text-primary">SECURE</span>
-            </CardTitle>
+            </h1>
             <CardDescription className="text-muted-foreground">
               Plataforma de Gestión de Seguridad
             </CardDescription>

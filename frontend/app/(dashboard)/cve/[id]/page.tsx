@@ -72,6 +72,7 @@ export default function CVEDetailPage({ params }: PageProps) {
             Volver a Búsqueda CVE
           </Link>
         </Button>
+        <h1 className="text-3xl font-bold">{cveId}</h1>
         <Alert variant="destructive" data-testid="error-alert">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
@@ -97,6 +98,7 @@ export default function CVEDetailPage({ params }: PageProps) {
             Volver a Búsqueda CVE
           </Link>
         </Button>
+        <h1 className="text-3xl font-bold">{cveId}</h1>
         <Alert data-testid="not-found-alert">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>CVE no encontrado</AlertTitle>

@@ -52,7 +52,7 @@ const API_BASE_URL = getApiBaseUrl();
  * The backend returns either FastAPI's {detail} or its own
  * {error: {message, details: {validation_errors: [...]}}} envelope.
  */
-function extractErrorMessage(body: unknown): string | undefined {
+export function extractErrorMessage(body: unknown): string | undefined {
   if (!body || typeof body !== 'object') return undefined;
   const b = body as {
     detail?: unknown;

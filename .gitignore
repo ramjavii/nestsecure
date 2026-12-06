@@ -148,3 +148,4 @@ frontend/out/
 frontend/test-results/
 frontend/playwright-report/
 frontend/*.tsbuildinfo
+frontend/pw.local.config.ts
