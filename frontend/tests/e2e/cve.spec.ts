@@ -417,7 +417,7 @@ test.describe('CVE Database - Navigation', () => {
   });
 
   test('should have CVE link in sidebar navigation', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/');
     
     // Buscar enlace en el sidebar
     const cveLink = page.locator('nav a[href="/cve"], aside a[href="/cve"]');
@@ -432,7 +432,7 @@ test.describe('CVE Database - Navigation', () => {
   });
 
   test('should navigate from sidebar to CVE page', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/');
     
     // Click en el enlace de CVE
     const cveLink = page.locator('nav a[href="/cve"], aside a[href="/cve"]').first();

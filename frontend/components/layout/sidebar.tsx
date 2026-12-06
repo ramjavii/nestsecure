@@ -31,7 +31,7 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/scans', label: 'Escaneos', icon: Radar },
   { href: '/assets', label: 'Assets', icon: Server },
   { href: '/vulnerabilities', label: 'Vulnerabilidades', icon: AlertTriangle },
@@ -62,7 +62,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       >
         {/* Logo */}
         <div className="flex items-center h-16 px-4 border-b border-sidebar-border">
-          <Link href="/dashboard" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-primary/10 border border-primary/20">
               <Shield className="h-5 w-5 text-primary" />
             </div>

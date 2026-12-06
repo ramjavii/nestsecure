@@ -16,16 +16,20 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { accessToken, user, setUser, logout } = useAuthStore();
+  const { accessToken, user, setUser, logout, hasHydrated } = useAuthStore();
   const [isInitialized, setIsInitialized] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Initialize auth state
   useEffect(() => {
+    // No decidir nada hasta haber leído la sesión persistida (localStorage);
+    // si no, un refresh en cualquier ruta redirige a /login y luego a /.
+    if (!hasHydrated) return;
+
     const initAuth = async () => {
       if (!accessToken) {
-        router.push('/login');
+        router.replace('/login');
         return;
       }
       
@@ -41,12 +45,12 @@ export default function DashboardLayout({
         setIsInitialized(true);
       } catch {
         logout();
-        router.push('/login');
+        router.replace('/login');
       }
     };
 
     initAuth();
-  }, [accessToken, user, setUser, logout, router]);
+  }, [hasHydrated, accessToken, user, setUser, logout, router]);
 
   // Handle responsive sidebar
   useEffect(() => {

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Search, Menu, User, Settings, LogOut, ChevronRight, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,12 +32,30 @@ const routeLabels: Record<string, string> = {
   vulnerabilities: 'Vulnerabilidades',
   reports: 'Reportes',
   settings: 'Configuración',
+  cve: 'Base de CVEs',
+  scanners: 'Scanners',
+  nuclei: 'Nuclei',
+  zap: 'ZAP',
+  users: 'Usuarios',
 };
 
 export function Topbar({ onMenuClick, sidebarCollapsed }: TopbarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    // Un CVE ID va directo a su ficha; el resto busca en vulnerabilidades
+    if (/^CVE-\d{4}-\d+$/i.test(q)) {
+      router.push(`/cve/${q.toUpperCase()}`);
+    } else {
+      router.push(`/vulnerabilities?search=${encodeURIComponent(q)}`);
+    }
+  };
 
   const pathSegments = pathname.split('/').filter(Boolean);
   
@@ -47,7 +65,10 @@ export function Topbar({ onMenuClick, sidebarCollapsed }: TopbarProps) {
     const isLast = index === pathSegments.length - 1;
     
     // Check if it's an ID (UUID-like or numeric)
-    const isId = /^[0-9a-f-]{8,}$/i.test(segment) || /^\d+$/.test(segment);
+    const isId =
+      /^[0-9a-f-]{8,}$/i.test(segment) ||
+      /^\d+$/.test(segment) ||
+      /^CVE-\d{4}-\d+$/i.test(segment);
     
     return {
       path,
@@ -88,7 +109,7 @@ export function Topbar({ onMenuClick, sidebarCollapsed }: TopbarProps) {
           {/* Breadcrumb */}
           <nav className="hidden sm:flex items-center gap-1 text-sm">
             <Link
-              href="/dashboard"
+              href="/"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
               <Home className="h-4 w-4" />
@@ -117,16 +138,21 @@ export function Topbar({ onMenuClick, sidebarCollapsed }: TopbarProps) {
           <ConnectionStatus className="hidden sm:flex" />
 
           {/* Search */}
-          <div className="relative hidden md:block">
+          <form
+            role="search"
+            onSubmit={handleSearchSubmit}
+            className="relative hidden md:block"
+          >
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Buscar..."
+              placeholder="Buscar vulnerabilidad o CVE..."
+              aria-label="Buscar vulnerabilidades o CVE"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-64 pl-9 h-9 bg-muted/50"
             />
-          </div>
+          </form>
 
           {/* Notifications */}
           <DropdownMenu>

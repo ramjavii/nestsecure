@@ -45,6 +45,11 @@ const nextConfig = {
     ];
   },
   
+  // La antigua página /dashboard se unificó en /
+  async redirects() {
+    return [{ source: '/dashboard', destination: '/', permanent: true }];
+  },
+  
   // Rewrites para proxy al backend (solo en desarrollo)
   async rewrites() {
     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
